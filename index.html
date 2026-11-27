@@ -1,1 +1,137 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="非常规职业组面试手记：一个可自由编辑、保存在本地的欧式古典世界观档案站。">
+  <meta name="theme-color" content="#1d1510">
+  <title>非常规职业组面试手记 · 世界档案</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%23f1e3c7'/%3E%3Ccircle cx='32' cy='32' r='22' fill='%236d1f2b'/%3E%3Ccircle cx='32' cy='32' r='17' fill='none' stroke='%23c8a768' stroke-width='1.4'/%3E%3Ctext x='32' y='41' font-family='Georgia,serif' font-size='25' text-anchor='middle' fill='%23f1e3c7'%3E档%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" id="skipLink" href="#main">跳至档案正文</a>
 
+  <svg class="svg-sprite" aria-hidden="true" focusable="false" width="0" height="0">
+    <symbol id="corner-flourish" viewBox="0 0 80 80">
+      <path d="M4 40V4h36M13 40V13h27" fill="none" stroke="currentColor" stroke-width="1.1"/>
+      <path d="M20 20c8 1 14 7 15 15M20 20c1 8 7 14 15 15" fill="none" stroke="currentColor" stroke-width=".8" opacity=".75"/>
+      <path d="M8 48c0-13 5-22 14-28M48 8c-13 0-22 5-28 14" fill="none" stroke="currentColor" stroke-width=".7" opacity=".5"/>
+      <circle cx="36" cy="36" r="1.6" fill="currentColor"/>
+    </symbol>
+  </svg>
+
+  <div class="book">
+    <div class="page-frame" aria-hidden="true">
+      <svg class="corner corner--tl"><use href="#corner-flourish"></use></svg>
+      <svg class="corner corner--tr"><use href="#corner-flourish"></use></svg>
+      <svg class="corner corner--bl"><use href="#corner-flourish"></use></svg>
+      <svg class="corner corner--br"><use href="#corner-flourish"></use></svg>
+    </div>
+
+    <div class="binding" aria-hidden="true">
+      <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+    </div>
+    <div class="binding-thread" aria-hidden="true"></div>
+
+    <header class="masthead">
+      <div class="masthead-tools">
+        <span class="save-pill" id="savePill" role="status" aria-live="polite"></span>
+        <button type="button" class="edit-toggle" id="editToggle" data-action="toggle-edit-mode" aria-pressed="false">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M19 3.5c-4.8 1-8.4 4-10.3 8.2L7.2 16l-2.1.8-.7 2.4 2.4-.7.8-2.1 4.3-1.5c4.2-1.9 7.2-5.5 8.2-10.3l-5.4 5.4-1.5-1.5L19 3.5Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"></path>
+            <path d="M5 19 15.6 8.4" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"></path>
+          </svg>
+          <span id="editToggleLabel">编辑模式</span>
+        </button>
+      </div>
+
+      <div class="crest" aria-hidden="true">
+        <svg viewBox="0 0 64 64">
+          <path d="M49 11C35 14 24 23 19 37l-4 12 12-4c14-5 23-16 26-30-8 2-15 6-21 12 5-7 10-12 17-16Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"></path>
+          <path d="M20 46 46 20" fill="none" stroke="currentColor" stroke-width="1.1"></path>
+          <circle cx="16" cy="51" r="1.8" fill="currentColor"></circle>
+        </svg>
+      </div>
+      <p class="eyebrow">The Unconventional Vocation Archive</p>
+      <h1 class="site-title"><a href="#/home" data-bind="worldName">非常规职业组面试手记</a></h1>
+      <p class="site-tagline" data-bind="tagline">凡不可归入常轨者，皆于此间留档。</p>
+      <p class="site-meta">
+        <span>卷宗第 <b data-bind="version">1.0.0</b> 版</span>
+        <span class="meta-dot" aria-hidden="true">·</span>
+        <span>最近校订 <time data-bind="updatedAt" datetime="2026-11-27T18:00:00+08:00">2026 年 11 月 27 日</time></span>
+      </p>
+    </header>
+
+    <form class="global-search" id="globalSearchForm" role="search" aria-label="全站搜索">
+      <span class="global-search-mark" aria-hidden="true">⌕</span>
+      <label class="visually-hidden" for="globalSearchInput">搜索人物、事件、势力、地点、术语与文献</label>
+      <input id="globalSearchInput" name="q" type="search" placeholder="搜索人物、事件、势力、地点、术语、文献……" autocomplete="off" spellcheck="false">
+      <button type="submit" class="global-search-submit">检索</button>
+    </form>
+
+    <nav class="ribbon-nav" aria-label="档案目录">
+      <a class="nav-tab" href="#/home" data-nav-section="home"><span class="nav-index">I</span><span>卷首</span></a>
+      <a class="nav-tab" href="#/characters" data-nav-section="characters"><span class="nav-index">II</span><span>人物档案</span></a>
+      <a class="nav-tab" href="#/timeline" data-nav-section="timeline"><span class="nav-index">III</span><span>编年史</span></a>
+      <a class="nav-tab" href="#/factions" data-nav-section="factions"><span class="nav-index">IV</span><span>势力与组织</span></a>
+      <a class="nav-tab" href="#/galaxies" data-nav-section="galaxies"><span class="nav-index">V</span><span>地域与地理</span></a>
+      <a class="nav-tab" href="#/terms" data-nav-section="terms"><span class="nav-index">VI</span><span>术语词典</span></a>
+      <a class="nav-tab" href="#/documents" data-nav-section="documents"><span class="nav-index">VII</span><span>文献与手记</span></a>
+      <a class="nav-tab" href="#/missions" data-nav-section="missions"><span class="nav-index">VIII</span><span>任务执行</span></a>
+      <a class="nav-tab" href="#/relationships" data-nav-section="relationships"><span class="nav-index">IX</span><span>关系总览</span></a>
+      <a class="nav-tab" href="#/data" data-nav-section="data"><span class="nav-index">X</span><span>数据管理</span></a>
+    </nav>
+
+    <div class="backup-reminder" id="backupReminder" role="status" hidden>
+      <span class="backup-reminder-mark" aria-hidden="true">◷</span>
+      <p><strong>备份提醒</strong><span id="backupReminderText"></span></p>
+      <a href="#/data">前往数据管理 <span aria-hidden="true">→</span></a>
+    </div>
+
+    <div class="edit-banner" id="editBanner" hidden>
+      <span class="ink-dot" aria-hidden="true"></span>
+      <strong>批注模式已开启</strong>
+      <span>所有档案可编辑；修改会立即写入当前浏览器。</span>
+      <a href="#/data">导出备份</a>
+    </div>
+
+    <div class="local-notice">
+      <span class="notice-mark" aria-hidden="true">!</span>
+      <p><strong>数据仅保存在当前浏览器</strong><span>清除浏览器数据或更换设备前，请定期导出 JSON 备份。</span></p>
+      <a href="#/data">前往数据管理 <span aria-hidden="true">→</span></a>
+    </div>
+
+    <main id="main" tabindex="-1">
+      <div id="app">
+        <div class="boot-screen">
+          <span class="boot-seal" aria-hidden="true">档</span>
+          <p>正在启封档案……</p>
+        </div>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="footer-fleuron" aria-hidden="true">❦</div>
+      <p class="footer-title">非常规职业组 · 档案誊本</p>
+      <p class="colophon colophon--saved">上次保存时间 · <time data-last-saved datetime="">尚未保存</time></p>
+      <p class="colophon">本档案仅存于当前浏览器 · <a href="#/data">导出 JSON 备份</a> · <span data-current-year>2026</span></p>
+      <p class="colophon colophon--faint">“未被记录者，仍在别处活着。”</p>
+    </footer>
+  </div>
+
+  <dialog id="editorDrawer" class="drawer" aria-labelledby="drawerTitle"></dialog>
+  <dialog id="confirmDialog" class="confirm" aria-labelledby="confirmTitle" aria-describedby="confirmDesc"></dialog>
+
+  <div id="termTooltip" class="term-tooltip" role="tooltip" hidden></div>
+  <div id="toastLayer" class="toast-layer" role="status" aria-live="polite"></div>
+  <div id="stampLayer" class="stamp-layer" aria-hidden="true"></div>
+
+  <script src="data.js" defer></script>
+  <script src="app.js" defer></script>
+  <script src="editor.js" defer></script>
+</body>
+</html>
