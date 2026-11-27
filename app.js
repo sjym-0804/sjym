@@ -7,7 +7,7 @@
 (function () {
   'use strict';
 
-  const STORAGE_KEY = 'unconventional-archive-world-v1';
+  const STORAGE_KEY = 'unconventional-archive-world-v2';
   const EDIT_MODE_KEY = 'unconventional-archive-edit-mode';
   const UNLOCK_STORAGE_KEY = 'unconventional-archive-unlock-progress-v1';
   const LAST_EXPORT_KEY = 'unconventional-archive-last-export-v1';
