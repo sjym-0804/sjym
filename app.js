@@ -11,6 +11,68 @@
   const EDIT_MODE_KEY = 'unconventional-archive-edit-mode';
   const UNLOCK_STORAGE_KEY = 'unconventional-archive-unlock-progress-v1';
   const LAST_EXPORT_KEY = 'unconventional-archive-last-export-v1';
+  const DISPLAY_KEY = 'unconventional-archive-display-v1';
+  const FONT_KEY = 'unconventional-archive-fonts-v1';
+
+  const DEFAULT_DISPLAY_SETTINGS = {
+    fontScale: 100,
+    lineHeight: 1.8,
+    contentWidth: 78
+  };
+
+  const FONT_AREAS = ['global', 'heading', 'body', 'archive', 'timeline', 'newspaper', 'document', 'ui'];
+
+  const FONT_AREA_LABELS = {
+    global: '全局',
+    heading: '标题',
+    body: '正文',
+    archive: '档案正文',
+    timeline: '编年史',
+    newspaper: '报纸',
+    document: '文献',
+    ui: '界面'
+  };
+
+  const DEFAULT_FONT_SETTINGS = {
+    global: { family: '', sizeScale: 100 },
+    heading: { family: '' },
+    body: { family: '' },
+    archive: { family: '' },
+    timeline: { family: '' },
+    newspaper: { family: '' },
+    document: { family: '' },
+    ui: { family: '' }
+  };
+
+  const FONT_STACKS = {
+    default: '',
+    cinzel: "'Cinzel', 'Times New Roman', 'Songti SC', 'STSong', 'SimSun', serif",
+    garamond: "'EB Garamond', 'Cormorant Garamond', 'Times New Roman', 'Songti SC', 'STSong', 'SimSun', serif",
+    imfell: "'IM Fell English', 'EB Garamond', 'Times New Roman', 'Songti SC', 'STSong', serif",
+    playfair: "'Playfair Display', 'Times New Roman', 'Songti SC', 'STSong', 'SimSun', serif",
+    songti: "'Source Han Serif SC', 'Noto Serif SC', 'Songti SC', 'STSong', 'SimSun', serif",
+    kaiti: "'Kaiti SC', 'KaiTi', 'STKaiti', 'Kaiti TC', 'Noto Serif SC', serif",
+    sans: "system-ui, -apple-system, 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif"
+  };
+
+  const FONT_OPTIONS = [
+    { value: 'default', label: '默认（欧式档案字体链）' },
+    { value: 'cinzel', label: 'Cinzel' },
+    { value: 'garamond', label: 'EB Garamond' },
+    { value: 'imfell', label: 'IM Fell English' },
+    { value: 'playfair', label: 'Playfair Display' },
+    { value: 'songti', label: '思源宋体 / 宋体' },
+    { value: 'kaiti', label: '楷体' },
+    { value: 'sans', label: '系统无衬线' },
+    { value: 'custom', label: '自定义…' }
+  ];
+
+  const DEFAULT_LOCAL_FONTS = [
+    { id: 'ArchiveKangxi', family: 'ArchiveKangxi', label: '康熙字典体', file: 'ArchiveKangxi.woff2', weight: '400', style: 'normal' },
+    { id: 'ArchiveJinghuaOldSong', family: 'ArchiveJinghuaOldSong', label: '京华老宋体', file: 'ArchiveJinghuaOldSong.woff2', weight: '400', style: 'normal' },
+    { id: 'ArchiveZhaohuaTitleA', family: 'ArchiveZhaohuaTitleA', label: '朝华标题A', file: 'ArchiveZhaohuaTitleA.woff2', weight: '400', style: 'normal' },
+    { id: 'ArchiveHuiwenMing', family: 'ArchiveHuiwenMing', label: '汇文明朝体', file: 'ArchiveHuiwenMing.woff2', weight: '400', style: 'normal' }
+  ];
 
   const COLLECTIONS = {
     characters: { prefix: 'char', detail: 'character', list: 'characters', label: '人物', titleKey: 'name' },
@@ -111,6 +173,9 @@
     lastStampAt: 0,
     saveTimer: null,
     lastExportAt: '',
+    displaySettings: { ...DEFAULT_DISPLAY_SETTINGS },
+    fontSettings: clone(DEFAULT_FONT_SETTINGS),
+    localFonts: clone(DEFAULT_LOCAL_FONTS),
     initialized: false
   };
 
@@ -1387,6 +1452,315 @@
     }
   }
 
+  function numberInRange(value, fallback, min, max) {
+    const number = Number(value);
+    return Number.isFinite(number) ? Math.min(max, Math.max(min, number)) : fallback;
+  }
+
+  function normalizeDisplaySettings(raw) {
+    const source = raw && typeof raw === 'object' ? raw : {};
+    return {
+      fontScale: Math.round(numberInRange(source.fontScale, DEFAULT_DISPLAY_SETTINGS.fontScale, 80, 140) / 5) * 5,
+      lineHeight: Math.round(numberInRange(source.lineHeight, DEFAULT_DISPLAY_SETTINGS.lineHeight, 1.5, 2.2) * 10) / 10,
+      contentWidth: Math.round(numberInRange(source.contentWidth, DEFAULT_DISPLAY_SETTINGS.contentWidth, 60, 95))
+    };
+  }
+
+  function sanitizeFontFamily(value) {
+    return String(value || '').replace(/[;{}\\!<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 220);
+  }
+
+  function normalizeFontSettings(raw) {
+    const source = raw && typeof raw === 'object' ? raw : {};
+    const output = clone(DEFAULT_FONT_SETTINGS);
+    FONT_AREAS.forEach((area) => {
+      const item = source[area] && typeof source[area] === 'object' ? source[area] : {};
+      let family = sanitizeFontFamily(item.family);
+      if (family && family !== 'default' && Object.prototype.hasOwnProperty.call(FONT_STACKS, family)) {
+        family = FONT_STACKS[family];
+      }
+      output[area] = { ...output[area], family };
+    });
+    output.global.sizeScale = Math.round(numberInRange(source.global && source.global.sizeScale, 100, 80, 140) / 5) * 5;
+    return output;
+  }
+
+  function readDisplaySettings() {
+    try {
+      const raw = window.localStorage.getItem(DISPLAY_KEY);
+      return raw ? normalizeDisplaySettings(JSON.parse(raw)) : { ...DEFAULT_DISPLAY_SETTINGS };
+    } catch (_) {
+      return { ...DEFAULT_DISPLAY_SETTINGS };
+    }
+  }
+
+  function readFontSettings() {
+    try {
+      const raw = window.localStorage.getItem(FONT_KEY);
+      return raw ? normalizeFontSettings(JSON.parse(raw)) : clone(DEFAULT_FONT_SETTINGS);
+    } catch (_) {
+      return clone(DEFAULT_FONT_SETTINGS);
+    }
+  }
+
+  function localFontStack(font) {
+    const family = sanitizeFontFamily(font && font.family);
+    return family ? `'${family.replace(/'/g, '')}', 'Songti SC', 'STSong', 'SimSun', serif` : '';
+  }
+
+  function normalizeLocalFonts(raw) {
+    const source = raw && Array.isArray(raw.fonts) ? raw.fonts : [];
+    const fonts = source.map((item, index) => {
+      const file = String(item && item.file || '').trim();
+      if (!/^[A-Za-z0-9._-]+\.woff2$/i.test(file)) return null;
+      const family = sanitizeFontFamily(item && item.family);
+      if (!family) return null;
+      return {
+        id: String(item.id || family || `local-font-${index + 1}`),
+        family,
+        label: String(item.label || family),
+        file,
+        weight: /^(normal|[1-9]00)$/.test(String(item.weight || '')) ? String(item.weight) : '400',
+        style: ['normal', 'italic', 'oblique'].includes(String(item.style || '')) ? String(item.style) : 'normal'
+      };
+    }).filter(Boolean);
+    return fonts.length ? fonts : clone(DEFAULT_LOCAL_FONTS);
+  }
+
+  function injectLocalFontFaces() {
+    if (typeof document === 'undefined') return;
+    let style = document.getElementById('local-font-faces');
+    if (!style) {
+      style = document.createElement('style');
+      style.id = 'local-font-faces';
+      document.head.appendChild(style);
+    }
+    style.textContent = state.localFonts.map((font) => {
+      const file = font.file.replace(/'/g, '');
+      return `@font-face { font-family: '${font.family.replace(/'/g, '')}'; src: url('./fonts/${file}') format('woff2'); font-weight: ${font.weight}; font-style: ${font.style}; font-display: swap; }`;
+    }).join('\n');
+  }
+
+  async function loadLocalFonts() {
+    try {
+      const response = await fetch(new URL('fonts/fonts.json', document.baseURI).href, { cache: 'no-store' });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      state.localFonts = normalizeLocalFonts(await response.json());
+    } catch (error) {
+      console.warn('[本地字体] 无法读取 fonts/fonts.json，使用占位字体配置。', error);
+      state.localFonts = clone(DEFAULT_LOCAL_FONTS);
+    }
+    injectLocalFontFaces();
+    const dialog = document.getElementById('displaySettingsDialog');
+    if (dialog && dialog.open) renderDisplaySettingsPanel();
+  }
+
+  function saveDisplaySettings() {
+    try { window.localStorage.setItem(DISPLAY_KEY, JSON.stringify(state.displaySettings)); } catch (_) { /* storage unavailable */ }
+  }
+
+  function saveFontSettings() {
+    try { window.localStorage.setItem(FONT_KEY, JSON.stringify(state.fontSettings)); } catch (_) { /* storage unavailable */ }
+  }
+
+  function fontFamilyForArea(area) {
+    const own = state.fontSettings[area] && state.fontSettings[area].family;
+    const globalFamily = state.fontSettings.global && state.fontSettings.global.family;
+    const selected = own || (area === 'global' ? '' : globalFamily);
+    if (selected && selected !== 'default') {
+      const local = (state.localFonts || []).find((font) => font.family === selected || localFontStack(font) === selected);
+      return local ? localFontStack(local) : selected;
+    }
+    if (area === 'global') return 'var(--font-default-body)';
+    if (area === 'heading') return 'var(--font-default-display)';
+    if (area === 'ui') return 'var(--font-default-display)';
+    return 'var(--font-default-body)';
+  }
+
+  function applyDisplaySettings() {
+    if (typeof document === 'undefined') return;
+    const root = document.documentElement;
+    const display = state.displaySettings;
+    const globalScale = (state.fontSettings.global && Number(state.fontSettings.global.sizeScale) || 100) / 100;
+    root.style.setProperty('--user-font-scale', String((display.fontScale / 100) * globalScale));
+    root.style.setProperty('--user-line-height', String(display.lineHeight));
+    root.style.setProperty('--user-content-width', `${display.contentWidth}ch`);
+    FONT_AREAS.forEach((area) => {
+      root.style.setProperty(`--font-${area}`, fontFamilyForArea(area));
+    });
+    root.style.setProperty('--font-body', fontFamilyForArea('body'));
+  }
+
+  function fontSettingsForExport() {
+    return {
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      fontSettings: clone(state.fontSettings),
+      displaySettings: clone(state.displaySettings)
+    };
+  }
+
+  function exportFontConfig() {
+    const blob = new Blob([JSON.stringify(fontSettingsForExport(), null, 2)], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = 'font-settings.json';
+    anchor.rel = 'noopener';
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    notify('字体配置已导出为 font-settings.json。', 'ok');
+  }
+
+  async function importFontConfig(file) {
+    if (!file) return;
+    try {
+      const parsed = JSON.parse(await file.text());
+      const incoming = parsed && parsed.fontSettings ? parsed.fontSettings : parsed;
+      if (!incoming || typeof incoming !== 'object' || Array.isArray(incoming)) throw new Error('fontSettings 应为对象');
+      state.fontSettings = normalizeFontSettings(incoming);
+      if (parsed && parsed.displaySettings) state.displaySettings = normalizeDisplaySettings(parsed.displaySettings);
+      saveFontSettings();
+      saveDisplaySettings();
+      applyDisplaySettings();
+      renderDisplaySettingsPanel();
+      notify('字体配置已导入。', 'ok');
+    } catch (error) {
+      notify(`字体配置导入失败：${error.message || '文件格式不正确'}`, 'error');
+    }
+  }
+
+  function resetFontSettings() {
+    state.fontSettings = clone(DEFAULT_FONT_SETTINGS);
+    saveFontSettings();
+    applyDisplaySettings();
+    renderDisplaySettingsPanel();
+    notify('字体已恢复默认。', 'ok');
+  }
+
+  function displaySettingsMarkup() {
+    const display = state.displaySettings;
+    const fontRows = FONT_AREAS.map((area) => {
+      const current = state.fontSettings[area] ? state.fontSettings[area].family : '';
+      const matched = Object.entries(FONT_STACKS).find(([key, stack]) => key !== 'default' && stack === current);
+      const localMatch = (state.localFonts || []).find((font) => localFontStack(font) === current || font.family === current);
+      const optionValue = localMatch ? `local:${localMatch.id}` : (matched ? matched[0] : (current ? 'custom' : 'default'));
+      const localOptions = (state.localFonts || []).map((font) => `<option value="local:${esc(font.id)}" ${optionValue === `local:${font.id}` ? 'selected' : ''}>${esc(font.label)}</option>`).join('');
+      const options = FONT_OPTIONS.map((option) => `<option value="${option.value}" ${option.value === optionValue ? 'selected' : ''}>${esc(option.label)}</option>`).join('')
+        + (localOptions ? `<optgroup label="自定义上传字体">${localOptions}</optgroup>` : '');
+      return `<div class="font-area-row" data-font-area-row="${area}">
+        <label class="font-area-label"><span>${esc(FONT_AREA_LABELS[area])}</span><select data-font-area="${area}" aria-label="${esc(FONT_AREA_LABELS[area])}字体">${options}</select></label>
+        <input class="font-custom-input" data-font-custom-input="${area}" type="text" value="${optionValue === 'custom' ? esc(current) : ''}" placeholder="例如：'Source Han Serif SC', serif" ${optionValue === 'custom' ? '' : 'hidden'} aria-label="${esc(FONT_AREA_LABELS[area])}自定义字体">
+      </div>`;
+    }).join('');
+    return `<div class="display-dialog-shell">
+      <header class="display-dialog-head">
+        <div><p class="kicker">READING DESK · 阅读桌</p><h2 id="displaySettingsTitle">阅读舒适度与字体</h2><p>调整只影响当前浏览器，并会保存在本地。</p></div>
+        <button type="button" class="drawer-close" data-display-close aria-label="关闭阅读设置">${ICONS.close}</button>
+      </header>
+      <div class="display-dialog-body">
+        <section class="display-section">
+          <div class="section-head"><div><p class="kicker">READING COMFORT</p><h3 class="section-title">阅读舒适度</h3></div></div>
+          <label class="display-range"><span>全局字号 <b data-display-value="fontScale">${display.fontScale}%</b></span><input type="range" min="80" max="140" step="5" value="${display.fontScale}" data-display-setting="fontScale"></label>
+          <label class="display-range"><span>行高 <b data-display-value="lineHeight">${display.lineHeight.toFixed(1)}</b></span><input type="range" min="1.5" max="2.2" step="0.1" value="${display.lineHeight}" data-display-setting="lineHeight"></label>
+          <label class="display-range"><span>阅读区宽度 <b data-display-value="contentWidth">${display.contentWidth}ch</b></span><input type="range" min="60" max="95" step="1" value="${display.contentWidth}" data-display-setting="contentWidth"></label>
+        </section>
+        <section class="display-section">
+          <div class="section-head"><div><p class="kicker">TYPE FACES · 分区字体</p><h3 class="section-title">分区字体</h3></div></div>
+          <div class="font-area-list">${fontRows}</div>
+          <p class="field-hint">留空使用默认欧式字体链；所有选项均带有本地宋体 / 衬线降级，网络字体不可用时文字仍可见。</p>
+        </section>
+      </div>
+      <footer class="display-dialog-foot">
+        <p class="display-status" data-display-status role="status"></p>
+        <div class="display-dialog-actions">
+          <button type="button" class="btn btn-ghost" data-fonts-reset>恢复默认字体</button>
+          <button type="button" class="btn btn-ghost" data-fonts-export>导出字体配置</button>
+          <button type="button" class="btn btn-ghost" data-fonts-import-trigger>导入字体配置</button>
+          <input type="file" accept="application/json,.json" data-fonts-import hidden>
+          <button type="button" class="btn btn-primary" data-display-close>完成</button>
+        </div>
+      </footer>
+    </div>`;
+  }
+
+  function renderDisplaySettingsPanel() {
+    const dialog = document.getElementById('displaySettingsDialog');
+    if (!dialog) return;
+    dialog.innerHTML = displaySettingsMarkup();
+  }
+
+  function openDisplaySettings() {
+    const dialog = document.getElementById('displaySettingsDialog');
+    if (!dialog) return;
+    renderDisplaySettingsPanel();
+    if (!dialog.open) dialog.showModal();
+  }
+
+  function bindDisplaySettings() {
+    const dialog = document.getElementById('displaySettingsDialog');
+    if (!dialog) return;
+    document.addEventListener('click', (event) => {
+      if (event.target.closest('[data-action="open-display-settings"]')) {
+        event.preventDefault();
+        openDisplaySettings();
+      }
+    });
+    dialog.addEventListener('click', (event) => {
+      if (event.target === dialog || event.target.closest('[data-display-close]')) {
+        dialog.close();
+        return;
+      }
+      if (event.target.closest('[data-fonts-reset]')) { resetFontSettings(); return; }
+      if (event.target.closest('[data-fonts-export]')) { exportFontConfig(); return; }
+      const importTrigger = event.target.closest('[data-fonts-import-trigger]');
+      if (importTrigger) { dialog.querySelector('[data-fonts-import]')?.click(); return; }
+    });
+    dialog.addEventListener('input', (event) => {
+      const setting = event.target.closest('[data-display-setting]');
+      if (setting) {
+        const key = setting.dataset.displaySetting;
+        state.displaySettings[key] = Number(setting.value);
+        const value = dialog.querySelector(`[data-display-value="${key}"]`);
+        if (value) value.textContent = key === 'fontScale' ? `${Math.round(state.displaySettings[key])}%` : key === 'lineHeight' ? Number(state.displaySettings[key]).toFixed(1) : `${Math.round(state.displaySettings[key])}ch`;
+        saveDisplaySettings();
+        applyDisplaySettings();
+        return;
+      }
+      const custom = event.target.closest('[data-font-custom-input]');
+      if (custom) {
+        const area = custom.dataset.fontCustomInput;
+        state.fontSettings[area].family = sanitizeFontFamily(custom.value);
+        saveFontSettings();
+        applyDisplaySettings();
+      }
+    });
+    dialog.addEventListener('change', async (event) => {
+      const importFile = event.target.closest('[data-fonts-import]');
+      if (importFile) { await importFontConfig(importFile.files && importFile.files[0]); return; }
+      const select = event.target.closest('[data-font-area]');
+      if (!select) return;
+      const area = select.dataset.fontArea;
+      const choice = select.value;
+      const custom = dialog.querySelector(`[data-font-custom-input="${area}"]`);
+      if (choice === 'custom') {
+        if (custom) { custom.hidden = false; custom.focus(); }
+        return;
+      }
+      if (custom) custom.hidden = true;
+      if (choice.startsWith('local:')) {
+        const local = (state.localFonts || []).find((font) => `local:${font.id}` === choice);
+        state.fontSettings[area].family = local ? localFontStack(local) : '';
+      } else {
+        state.fontSettings[area].family = choice === 'default' ? '' : FONT_STACKS[choice] || '';
+      }
+      saveFontSettings();
+      applyDisplaySettings();
+    });
+  }
+
   function formatSavedAt(value) {
     if (!value) return '尚未保存';
     const date = new Date(value);
@@ -1858,6 +2232,26 @@
 
   function page(content, className) {
     return `<div class="page ${className || ''}">${content}</div>`;
+  }
+
+  function safeSection(label, renderFn) {
+    try {
+      return renderFn();
+    } catch (error) {
+      console.error(`[档案渲染] ${label} 失败`, error);
+      return `<div class="render-error" role="alert"><b>此部分渲染失败，请检查数据</b><span>${esc(label)}</span></div>`;
+    }
+  }
+
+  function renderFailurePage(label, error) {
+    return page(`
+      ${pageHeader({ index: '!', kicker: 'RENDER ERROR · 渲染异常', title: '此页暂时无法展开' })}
+      <div class="render-error render-error--page" role="alert">
+        <b>此部分渲染失败，请检查数据</b>
+        <p>${esc(label)} 渲染时发生错误。其他页面仍可正常访问。</p>
+        <p><a class="text-link" href="#/data">前往数据管理</a></p>
+      </div>
+    `, 'page--error');
   }
 
   function pageHeader(options) {
@@ -2622,7 +3016,7 @@
         <span class="stamp-chip">已入档 ${characters.length} 位</span>
         <p>编号依入档顺序发放，允许空号；缺失编号视为已佚或封存。</p>
       </div>
-      ${characters.length ? `<div class="archive-grid">${characters.map(renderArchiveCard).join('')}</div>` : emptyState('人物档案室是空的', '这里还没有任何入档者。开启编辑模式，或从数据管理恢复示例档案。', addButton('characters', '新增人物'))}
+      ${characters.length ? `<div class="archive-grid">${characters.map((character, index) => safeSection(`人物 ${character && character.id ? character.id : index}`, () => renderArchiveCard(character, index))).join('')}</div>` : emptyState('人物档案室是空的', '这里还没有任何入档者。开启编辑模式，或从数据管理恢复示例档案。', addButton('characters', '新增人物'))}
     `, 'page--list');
   }
 
@@ -2728,7 +3122,7 @@
         </div>
         ${group.year && state.editMode ? `<button type="button" class="chrono-year-add editing-only" data-action="open-editor" data-entity="events" data-id="" data-default-year="${group.year}">${ICONS.quill}<span>在该年新增</span></button>` : ''}
       </header>
-      <ol class="chrono-rows">${group.events.map((event, index) => renderTimelineEvent(event, startIndex + index, order)).join('')}</ol>
+      <ol class="chrono-rows">${group.events.map((event, index) => safeSection(`事件 ${event && event.id ? event.id : index}`, () => renderTimelineEvent(event, startIndex + index, order))).join('')}</ol>
     </section>`;
   }
 
@@ -3163,7 +3557,7 @@
         <p><b>${filtered.length}</b> 份文献${filters.category === 'all' ? ' · 全部按 UST 时间倒序混排' : ` · ${esc(filters.category)}分类`}</p>
         <span class="stamp-chip">${filters.category === 'all' ? '全部' : esc(filters.category)}</span>
       </div>
-      ${filtered.length ? `<div class="document-wall">${filtered.map(renderDocumentCard).join('')}</div>` : emptyState('没有匹配的文献', '换一个分类、标签或年份范围，或清除筛选。', '<button type="button" class="btn btn-ghost" data-doc-clear>清除筛选</button>')}
+      ${filtered.length ? `<div class="document-wall">${filtered.map((doc, index) => safeSection(`文献 ${doc && doc.id ? doc.id : index}`, () => renderDocumentCard(doc, index))).join('')}</div>` : emptyState('没有匹配的文献', '换一个分类、标签或年份范围，或清除筛选。', '<button type="button" class="btn btn-ghost" data-doc-clear>清除筛选</button>')}
     `, 'page--documents');
   }
 
@@ -4034,8 +4428,8 @@
     return `<section class="np-section np-layout-${section.layout}">
       <div class="np-section-head"><h3>${esc(section.sectionName || '未命名板块')}</h3><span>${esc(section.layout)}</span></div>
       <div class="np-section-body">
-        <div class="np-main ${section.layout === 'two-column' ? 'np-columns' : ''}">${mainBlocks.map(renderNewsBlock).join('') || notRecorded('此板块尚无内容。')}</div>
-        ${asideBlocks.length ? `<aside class="np-sidebar">${asideBlocks.map(renderNewsBlock).join('')}</aside>` : ''}
+        <div class="np-main ${section.layout === 'two-column' ? 'np-columns' : ''}">${mainBlocks.map((block, index) => safeSection(`报纸内容块 ${index + 1}`, () => renderNewsBlock(block, index))).join('') || notRecorded('此板块尚无内容。')}</div>
+        ${asideBlocks.length ? `<aside class="np-sidebar">${asideBlocks.map((block, index) => safeSection(`报纸侧栏 ${index + 1}`, () => renderNewsBlock(block, index))).join('')}</aside>` : ''}
       </div>
     </section>`;
   }
@@ -4275,7 +4669,7 @@
         <p><b>${filtered.length}</b> 项任务 · 绝密封存任务只显示编号与状态</p>
         <span class="stamp-chip">任务 ${missions.length}</span>
       </div>
-      ${filtered.length ? `<div class="mission-list">${filtered.map(renderMissionCard).join('')}</div>` : emptyState('没有匹配的任务', '换一个执行者、星系、状态或年份范围，或清除筛选。', '<button type="button" class="btn btn-ghost" data-mission-clear>清除筛选</button>')}
+      ${filtered.length ? `<div class="mission-list">${filtered.map((mission, index) => safeSection(`任务 ${mission && mission.id ? mission.id : index}`, () => renderMissionCard(mission))).join('')}</div>` : emptyState('没有匹配的任务', '换一个执行者、星系、状态或年份范围，或清除筛选。', '<button type="button" class="btn btn-ghost" data-mission-clear>清除筛选</button>')}
     `, 'page--missions');
   }
 
@@ -4999,7 +5393,12 @@
     state.route = parseRoute();
     state.index = buildIndex();
     if (!els.app) return;
-    els.app.innerHTML = renderRoute(state.route);
+    try {
+      els.app.innerHTML = renderRoute(state.route);
+    } catch (error) {
+      console.error(`[档案渲染] 路由 ${state.route.name} 渲染失败`, error);
+      els.app.innerHTML = renderFailurePage(state.route.name, error);
+    }
     syncChrome();
     hideTermTooltip();
     if (state.route.name === 'timeline') applyTimelineFilters();
@@ -5863,6 +6262,10 @@
     state.storageOk = storageAvailable();
     state.world = loadWorld();
     state.lastExportAt = readLastExportAt();
+    state.displaySettings = readDisplaySettings();
+    state.fontSettings = readFontSettings();
+    applyDisplaySettings();
+    loadLocalFonts();
     state.editMode = loadEditMode();
     state.index = buildIndex();
     state.route = parseRoute();
@@ -5872,6 +6275,7 @@
     }
 
     bindGlobalEvents();
+    bindDisplaySettings();
     render();
 
     if (!state.storageOk) {
@@ -5883,6 +6287,12 @@
   const App = {
     STORAGE_KEY,
     EDIT_MODE_KEY,
+    DISPLAY_KEY,
+    FONT_KEY,
+    get displaySettings() { return state.displaySettings; },
+    get fontSettings() { return state.fontSettings; },
+    applyDisplaySettings,
+    openDisplaySettings,
     COLLECTIONS,
     COLLECTION_KEYS,
     DOCUMENT_TYPES,
