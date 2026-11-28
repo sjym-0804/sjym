@@ -1028,6 +1028,22 @@
     </div>`;
   }
 
+  function multiFieldValues(form, fieldKey) {
+    return Array.from(form.querySelectorAll(`[data-multi-field="${fieldKey}"][aria-checked="true"]`))
+      .map((option) => option.dataset.multiValue)
+      .filter(Boolean);
+  }
+
+  function toggleMultiOption(option) {
+    if (!option) return;
+    const checked = option.getAttribute('aria-checked') !== 'true';
+    option.setAttribute('aria-checked', checked ? 'true' : 'false');
+    const fieldKey = option.dataset.multiField;
+    if (current && current.values && fieldKey) {
+      current.values[fieldKey] = multiFieldValues(option.closest('form') || document, fieldKey);
+    }
+  }
+
   function renderMultiselect(field, selected) {
     const selectedSet = new Set(Array.isArray(selected) ? selected : []);
     const groups = [];
@@ -1087,11 +1103,10 @@
       return `<div class="multi-group">
         <p class="multi-group-title">${esc(group.label)}</p>
         <div class="multi-options">
-          ${group.options.map((option) => `<label class="multi-option ${option.missing ? 'is-missing' : ''}">
-            <input type="checkbox" name="${field.key}" value="${esc(option.value)}" ${selectedSet.has(option.value) ? 'checked' : ''}>
+          ${group.options.map((option) => `<div class="multi-option ${option.missing ? 'is-missing' : ''}" role="checkbox" tabindex="0" aria-checked="${selectedSet.has(option.value) ? 'true' : 'false'}" data-multi-field="${esc(field.key)}" data-multi-value="${esc(option.value)}">
             <span class="multi-check" aria-hidden="true"></span>
             <span class="multi-copy"><b>${esc(option.label)}</b><small>${esc(option.sub)}</small></span>
-          </label>`).join('')}
+          </div>`).join('')}
         </div>
       </div>`;
     }).join('');
@@ -1265,6 +1280,18 @@
     if (!form) return;
 
     form.addEventListener('click', (event) => {
+      const multiOption = event.target.closest('[data-multi-field]');
+      if (multiOption) {
+        event.preventDefault();
+        event.stopPropagation();
+        toggleMultiOption(multiOption);
+        return;
+      }
+      /* 关联选择器只允许在抽屉内改变勾选状态。阻止冒泡到全局词条 / hash 链接处理器，
+         避免点击角色名时被解释为跳转，导致抽屉被遮空。 */
+      if (event.target.closest('.multi-list, [data-field-wrap="relatedCharacters"], [data-field-wrap="relatedEvents"], [data-field-wrap="relatedFactions"], [data-field-wrap="relatedPlanets"]')) {
+        event.stopPropagation();
+      }
       const addSection = event.target.closest('[data-add-np-section]');
       if (addSection) {
         const list = form.querySelector('[data-np-sections]');
@@ -1424,6 +1451,15 @@
       }
     });
 
+    form.addEventListener('keydown', (event) => {
+      const multiOption = event.target.closest('[data-multi-field]');
+      if (multiOption && (event.key === ' ' || event.key === 'Enter')) {
+        event.preventDefault();
+        event.stopPropagation();
+        toggleMultiOption(multiOption);
+      }
+    });
+
     form.addEventListener('change', (event) => {
       if (event.target.matches('input[type="checkbox"][name]') && current && Array.isArray(FIELDS[current.type])) {
         const field = FIELDS[current.type].find((item) => item.type === 'multiselect' && item.key === event.target.name);
@@ -1563,7 +1599,7 @@
         return;
       }
       if (field.type === 'multiselect') {
-        values[field.key] = Array.from(form.querySelectorAll(`input[name="${field.key}"]:checked`)).map((input) => input.value);
+        values[field.key] = multiFieldValues(form, field.key);
         return;
       }
       if (field.type === 'relations') {

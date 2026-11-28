@@ -1,0 +1,66 @@
+/* ==========================================================================
+   新主题模板 · theme-template.css
+   --------------------------------------------------------------------------
+   1. 复制本文件为 style/theme-yourname.css。
+   2. 把所有 #...... 色值改成你的主题色。
+   3. 在 style/themes.js 的 window.THEMES 数组追加：
+      {
+        id: 'yourname',
+        name: '主题名称',
+        file: 'style/theme-yourname.css',
+        description: '一句话简介',
+        preview: ['#背景色', '#面板色', '#强调色']
+      }
+   4. 不需要改 app.js、index.html 或切换逻辑。
+   5. 只声明变量，不写布局；缺失变量会自动回退到 styles.css 的 classic 兜底值。
+   ========================================================================== */
+
+:root[data-theme="your-theme"] {
+  /* 基础色 */
+  --color-bg: #1b1410;
+  --color-surface: #f2e6cd;
+  --color-surface-2: #ead9b9;
+  --color-surface-3: #dfc8a1;
+  --color-paper: #f8efdb;
+  --color-paper-light: #fbf5e7;
+  --color-text: #2a2118;
+  --color-text-muted: #6a5740;
+  --color-accent: #6d1f2b;
+  --color-accent-2: #9d7a3f;
+  --color-border: rgba(83, 60, 30, 0.24);
+  --color-seal: #6d1f2b;
+
+  /* 字体 */
+  --font-heading: 'Cinzel', 'Playfair Display', 'Songti SC', serif;
+  --font-body: 'EB Garamond', Georgia, 'Songti SC', serif;
+  --font-archive: var(--font-body);
+  --font-timeline: var(--font-body);
+  --font-newspaper: var(--font-body);
+  --font-document: var(--font-body);
+  --font-ui: 'Cinzel', 'Songti SC', serif;
+
+  /* 圆角 */
+  --radius-sm: 3px;
+  --radius-md: 7px;
+  --radius-lg: 14px;
+
+  /* 阴影 */
+  --shadow-1: 0 8px 20px rgba(62, 42, 20, 0.11);
+  --shadow-2: 0 1px 0 rgba(255, 255, 255, 0.2) inset, 0 40px 90px rgba(0, 0, 0, 0.62);
+
+  /* 边框 */
+  --border-width: 1px;
+  --border-style: solid;
+  --border-color: rgba(83, 60, 30, 0.24);
+
+  /* 间距 */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.875rem;
+  --space-4: 1.25rem;
+  --space-5: 2rem;
+  --space-6: 2.5rem;
+
+  /* 背景纹理：可以是 none，也可以是多层渐变 */
+  --texture-bg: linear-gradient(180deg, #1b1410, #17110d);
+}

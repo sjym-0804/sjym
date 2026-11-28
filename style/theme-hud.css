@@ -1,0 +1,3528 @@
+/* ==========================================================================
+   战术终端 · tactical HUD
+   --------------------------------------------------------------------------
+   设计原则：
+   1. 深石墨底 + 低饱和钢灰 + 单一琥珀橙，不使用蓝紫渐变。
+   2. 玻璃层、噪点层、扫描层分开叠加，材质不靠“发光”伪造。
+   3. 切角使用不对称 polygon，不修改任何布局结构。
+   4. 动效只出现在边缘、仪表和连接处，正文背后保持纯暗底。
+   ========================================================================== */
+
+:root[data-theme="hud"] {
+  --color-bg: #090b0e;
+  --color-surface: #10141a;
+  --color-surface-2: #13191f;
+  --color-surface-3: #1a232a;
+  --color-paper: #0d1115;
+  --color-paper-light: #1a2228;
+  --color-text: #d8e0e3;
+  --color-text-2: #aebbc0;
+  --color-text-muted: #7d8d93;
+  --color-accent: #ff6b00;
+  --color-accent-deep: #cc4f00;
+  --color-accent-light: #ff9447;
+  --color-accent-2: #9caeb4;
+  --color-accent-2-deep: #66777d;
+  --color-accent-2-light: #c7d4d8;
+  --color-seal: #ff6b00;
+  --color-highlight: #ff6b00;
+  --color-moss: #5a7c6a;
+  --color-border: rgba(168, 189, 196, 0.2);
+  --color-border-strong: rgba(255, 107, 0, 0.52);
+  --color-border-soft: rgba(168, 189, 196, 0.09);
+  --color-book-border: rgba(168, 189, 196, 0.28);
+
+  --font-cjk: 'Noto Sans SC', 'Noto Sans CJK SC', 'Source Han Sans SC', 'Microsoft YaHei', sans-serif;
+  --font-heading: 'Rajdhani', var(--font-cjk);
+  --font-body: var(--font-cjk);
+  --font-archive: var(--font-cjk);
+  --font-timeline: 'Rajdhani', var(--font-cjk);
+  --font-newspaper: var(--font-cjk);
+  --font-document: var(--font-cjk);
+  --font-ui: 'Share Tech Mono', 'Rajdhani', var(--font-cjk);
+  --font-display: var(--font-heading);
+  --font-hand: var(--font-ui);
+
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+  --shadow-1:
+    0 2px 0 rgba(255, 255, 255, 0.035) inset,
+    0 1px 0 rgba(255, 255, 255, 0.14) inset,
+    0 20px 40px rgba(0, 0, 0, 0.7),
+    0 50px 100px -24px rgba(0, 0, 0, 0.82);
+  --shadow-2:
+    0 2px 0 rgba(255, 255, 255, 0.04) inset,
+    0 1px 0 rgba(255, 255, 255, 0.16) inset,
+    0 28px 56px rgba(0, 0, 0, 0.78),
+    0 80px 150px -40px rgba(0, 0, 0, 0.9);
+  --border-width: 1px;
+  --border-style: solid;
+  --border-color: rgba(168, 189, 196, 0.2);
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.9rem;
+  --space-4: 1.3rem;
+  --space-5: 2rem;
+  --space-6: 2.5rem;
+
+  --hud-bg: #090b0e;
+  --hud-panel: rgba(16, 20, 24, var(--hud-panel-opacity));
+  --hud-panel-soft: rgba(16, 20, 24, var(--hud-panel-opacity));
+  --hud-panel-solid: #101418;
+  --hud-panel-opacity: 0.75;
+  --hud-bg-brightness: 1;
+  --hud-spot-x: 50%;
+  --hud-spot-y: 50%;
+  --hud-spot-alpha: 0.04;
+  --hud-line: rgba(168, 189, 196, 0.2);
+  --hud-line-strong: rgba(255, 107, 0, 0.52);
+  --hud-orange: #ff6b00;
+  --hud-orange-dim: rgba(255, 107, 0, 0.16);
+  --hud-steel: #9caeb4;
+  --hud-noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.14'/%3E%3C/svg%3E");
+  --hud-frame-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 300'%3E%3Cg fill='none' stroke='%23fff' stroke-width='2'%3E%3Cpath d='M2 44V2h42M2 44v12M2 2h14'/%3E%3Cpath d='M398 44V2h-42M398 44v12M398 2h-14'/%3E%3Cpath d='M2 256v42h42M2 256v-12M2 298h14'/%3E%3Cpath d='M398 256v42h-42M398 256v-12M398 298h-14'/%3E%3Cpath d='M62 2h54M144 2h34M280 2h56M62 298h54M144 298h34M280 298h56'/%3E%3Cpath d='M2 70v36M2 128v42M2 210v34M398 70v36M398 128v42M398 210v34'/%3E%3Cpath d='M28 28h10M33 23v10M362 28h10M367 23v10M28 272h10M33 267v10M362 272h10M367 267v10'/%3E%3Cpath d='M90 16h30M280 16h30M90 284h30M280 284h30'/%3E%3C/g%3E%3C/svg%3E");
+  --hud-cut-lg: polygon(0 22px, 22px 0, calc(100% - 58px) 0, 100% 58px, 100% 100%, 42px 100%, 0 calc(100% - 42px));
+  --hud-cut-md: polygon(0 12px, 12px 0, calc(100% - 26px) 0, 100% 26px, 100% 100%, 16px 100%, 0 calc(100% - 16px));
+  --hud-cut-inner: polygon(0 9px, 9px 0, calc(100% - 20px) 0, 100% 20px, 100% 100%, 12px 100%, 0 calc(100% - 12px));
+  --hud-cut-sm: polygon(0 7px, 7px 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%);
+
+  --texture-bg:
+    linear-gradient(rgba(168, 189, 196, 0.026) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(168, 189, 196, 0.026) 1px, transparent 1px),
+    radial-gradient(ellipse 70% 50% at 50% 0%, rgba(255, 107, 0, 0.035), transparent 66%),
+    linear-gradient(180deg, #080c0f 0%, #050709 100%);
+  --texture-book:
+    linear-gradient(110deg, rgba(255, 107, 0, 0.018), transparent 34%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.018), transparent 8%),
+    linear-gradient(180deg, #0b1014, #090d11);
+}
+
+/* ==========================================================================
+   基础层
+   ========================================================================== */
+
+html[data-theme="hud"] {
+  background: var(--hud-bg);
+  color-scheme: dark;
+  overflow-x: hidden;
+}
+
+html[data-theme="hud"] body {
+  color: var(--color-text);
+  background-color: var(--hud-bg);
+  background-image: var(--texture-bg);
+  background-size: 34px 34px, 34px 34px, auto, auto;
+  background-attachment: fixed;
+  font-family: var(--font-body);
+  letter-spacing: 0.012em;
+}
+
+html[data-theme="hud"] .hud-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-color: var(--hud-bg);
+  background-image:
+    var(--texture-bg),
+    var(--hud-noise);
+  background-size: 34px 34px, 34px 34px, auto, auto, 180px 180px;
+  filter: brightness(var(--hud-bg-brightness));
+  transition: filter 0.18s ease;
+}
+
+html[data-theme="hud"] .hud-backdrop::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 70% 48% at 50% 0%, rgba(255, 107, 0, 0.035), transparent 70%);
+  pointer-events: none;
+}
+
+html[data-theme="hud"] body::before {
+  opacity: 0.035;
+  mix-blend-mode: screen;
+}
+
+html[data-theme="hud"] body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(0deg, rgba(198, 216, 221, 0.028) 0 1px, transparent 1px 4px),
+    linear-gradient(180deg, transparent 0%, rgba(255, 107, 0, 0.025) 49.8%, transparent 50.2%, transparent 100%);
+  background-size: 100% 4px, 100% 100%;
+  animation: hud-scanlines 12s linear infinite;
+  opacity: 0.55;
+}
+
+html[data-theme="hud"] ::selection {
+  color: #050709;
+  background: var(--hud-orange);
+}
+
+html[data-theme="hud"] a {
+  color: var(--hud-orange);
+}
+
+html[data-theme="hud"] :focus-visible {
+  outline: 1px solid var(--hud-orange);
+  outline-offset: 4px;
+}
+
+/* 主书页：深色玻璃 + 非对称工业切角 */
+html[data-theme="hud"] .book {
+  width: min(1440px, calc(100% - 34px));
+  margin: 18px auto 46px;
+  color: var(--color-text);
+  background-color: var(--hud-panel-solid);
+  background-image: var(--texture-book);
+  border: 1px solid var(--hud-line);
+  border-radius: 0;
+  box-shadow: var(--shadow-2);
+  clip-path: var(--hud-cut-lg);
+}
+
+html[data-theme="hud"] .book::before {
+  opacity: 0.07;
+  mix-blend-mode: screen;
+}
+
+html[data-theme="hud"] .page-frame {
+  inset: 10px;
+  border: 1px solid rgba(168, 189, 196, 0.08);
+  box-shadow: none;
+}
+
+html[data-theme="hud"] .page-frame .corner {
+  opacity: 0.34;
+  color: var(--hud-orange);
+}
+
+html[data-theme="hud"] .binding,
+html[data-theme="hud"] .binding-thread {
+  opacity: 0.12;
+  filter: grayscale(1);
+}
+
+html[data-theme="hud"] .masthead {
+  padding-top: 20px;
+  border-bottom: 1px solid var(--hud-line);
+}
+
+html[data-theme="hud"] .masthead::after {
+  content: 'SYS.LOG // 094   ·   DATA.LINK [OK]   ·   |||||';
+  display: block;
+  margin-top: 12px;
+  padding-top: 6px;
+  color: rgba(168, 189, 196, 0.46);
+  border-top: 1px solid rgba(168, 189, 196, 0.1);
+  font-family: var(--font-ui);
+  font-size: 0.54rem;
+  letter-spacing: 0.16em;
+  text-align: right;
+}
+
+html[data-theme="hud"] .eyebrow,
+html[data-theme="hud"] .kicker,
+html[data-theme="hud"] .site-meta,
+html[data-theme="hud"] .nav-index,
+html[data-theme="hud"] .footer-title,
+html[data-theme="hud"] .colophon {
+  color: var(--color-text-muted);
+  font-family: var(--font-ui);
+  letter-spacing: 0.13em;
+}
+
+html[data-theme="hud"] .site-title,
+html[data-theme="hud"] .page-title,
+html[data-theme="hud"] .section-title,
+html[data-theme="hud"] .detail-heading,
+html[data-theme="hud"] h1,
+html[data-theme="hud"] h2,
+html[data-theme="hud"] h3 {
+  color: var(--color-text);
+  font-family: var(--font-heading);
+  letter-spacing: 0.045em;
+}
+
+html[data-theme="hud"] .site-title a {
+  color: var(--color-text);
+  text-shadow: 0 0 18px rgba(255, 107, 0, 0.08);
+}
+
+html[data-theme="hud"] .site-tagline,
+html[data-theme="hud"] .hero-subtitle,
+html[data-theme="hud"] .page-lede,
+html[data-theme="hud"] .record-lede {
+  color: var(--hud-steel);
+  font-family: var(--font-body);
+}
+
+html[data-theme="hud"] .crest {
+  color: var(--hud-orange);
+  opacity: 0.8;
+}
+
+html[data-theme="hud"] .masthead-tools {
+  color: var(--color-text-muted);
+}
+
+html[data-theme="hud"] .display-toggle,
+html[data-theme="hud"] .edit-toggle {
+  color: var(--hud-steel);
+  background: rgba(9, 14, 17, 0.8);
+  border: 1px solid var(--hud-line);
+  border-radius: 0;
+  clip-path: var(--hud-cut-sm);
+  font-family: var(--font-ui);
+  font-size: 0.54rem;
+  letter-spacing: 0.1em;
+}
+
+html[data-theme="hud"] .display-toggle:hover,
+html[data-theme="hud"] .edit-toggle:hover,
+html[data-theme="hud"] .edit-toggle[aria-pressed="true"] {
+  color: #050709;
+  background: var(--hud-orange);
+  border-color: var(--hud-orange);
+}
+
+html[data-theme="hud"] .save-pill {
+  color: var(--hud-steel);
+  background: transparent;
+  border-color: var(--hud-line);
+  font-family: var(--font-ui);
+}
+
+html[data-theme="hud"] .global-search {
+  color: var(--color-text);
+  background: rgba(11, 17, 21, 0.82);
+  border: 1px solid var(--hud-line);
+  border-radius: 0;
+  clip-path: var(--hud-cut-sm);
+  box-shadow: var(--shadow-1);
+  backdrop-filter: blur(12px) saturate(120%);
+}
+
+html[data-theme="hud"] .global-search input {
+  color: var(--color-text);
+  font-family: var(--font-ui);
+}
+
+html[data-theme="hud"] .global-search input::placeholder {
+  color: var(--color-text-muted);
+}
+
+html[data-theme="hud"] .global-search-submit {
+  color: #050709;
+  background: var(--hud-orange);
+  border-radius: 0;
+  font-family: var(--font-ui);
+  font-weight: 600;
+  letter-spacing: 0.12em;
+}
+
+/* 导航 */
+html[data-theme="hud"] .ribbon-nav {
+  gap: 3px;
+  padding: 7px 0;
+  border-top: 1px solid var(--hud-line);
+  border-bottom: 1px solid var(--hud-line);
+}
+
+html[data-theme="hud"] .nav-tab {
+  color: var(--color-text-muted);
+  background: rgba(12, 18, 22, 0.72);
+  border: 1px solid transparent;
+  border-radius: 0;
+  clip-path: var(--hud-cut-sm);
+  font-family: var(--font-ui);
+  font-size: 0.57rem;
+  letter-spacing: 0.06em;
+}
+
+html[data-theme="hud"] .nav-tab:hover {
+  color: var(--color-text);
+  background: rgba(255, 107, 0, 0.08);
+  border-color: rgba(255, 107, 0, 0.4);
+}
+
+html[data-theme="hud"] .nav-tab.is-active {
+  color: #050709;
+  background: var(--hud-orange);
+  border-color: var(--hud-orange);
+}
+
+html[data-theme="hud"] .nav-tab.is-active .nav-index {
+  color: rgba(5, 7, 9, 0.62);
+}
+
+/* 通知条 */
+html[data-theme="hud"] .local-notice,
+html[data-theme="hud"] .backup-reminder,
+html[data-theme="hud"] .edit-banner {
+  position: relative;
+  color: var(--color-text-2);
+  background: rgba(15, 22, 26, 0.76);
+  border: 1px solid var(--hud-line);
+  border-radius: 0;
+  box-shadow: var(--shadow-1);
+  backdrop-filter: blur(12px) saturate(120%);
+}
+
+html[data-theme="hud"] .local-notice::before,
+html[data-theme="hud"] .backup-reminder::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 74px;
+  height: 3px;
+  background: repeating-linear-gradient(135deg, var(--hud-orange) 0 3px, transparent 3px 8px);
+  opacity: 0.9;
+}
+
+html[data-theme="hud"] .local-notice strong,
+html[data-theme="hud"] .backup-reminder strong,
+html[data-theme="hud"] .edit-banner strong {
+  color: var(--hud-orange);
+  font-family: var(--font-ui);
+  letter-spacing: 0.08em;
+}
+
+html[data-theme="hud"] .local-notice a,
+html[data-theme="hud"] .backup-reminder a,
+html[data-theme="hud"] .edit-banner a {
+  color: var(--hud-orange);
+  font-family: var(--font-ui);
+}
+
+/* ==========================================================================
+   面板 / 卡片
+   ========================================================================== */
+
+html[data-theme="hud"] .page {
+  color: var(--color-text);
+}
+
+html[data-theme="hud"] .page-head {
+  position: relative;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--hud-line);
+}
+
+html[data-theme="hud"] .page-head::before {
+  content: 'SYS.LOG // 094   DATA.LINK [OK]';
+  position: absolute;
+  top: 0;
+  right: 0;
+  color: rgba(168, 189, 196, 0.48);
+  font-family: var(--font-ui);
+  font-size: 0.5rem;
+  letter-spacing: 0.12em;
+}
+
+html[data-theme="hud"] .page-head::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: -1px;
+  width: 96px;
+  height: 1px;
+  background: var(--hud-orange);
+  box-shadow: 0 0 8px rgba(255, 107, 0, 0.55);
+}
+
+html[data-theme="hud"] .record,
+html[data-theme="hud"] .timeline-card,
+html[data-theme="hud"] .document-card,
+html[data-theme="hud"] .mission-card,
+html[data-theme="hud"] .faction-card,
+html[data-theme="hud"] .archive-card,
+html[data-theme="hud"] .galaxy-card,
+html[data-theme="hud"] .hero-seal-card,
+html[data-theme="hud"] .data-card,
+html[data-theme="hud"] .relationship-type-panel,
+html[data-theme="hud"] .relation-type-panel,
+html[data-theme="hud"] .synod-card {
+  position: relative;
+  color: var(--color-text);
+  background-color: var(--hud-panel);
+  background-image:
+    linear-gradient(115deg, rgba(255, 107, 0, 0.035), transparent 26%),
+    var(--hud-noise);
+  border: 1px solid transparent;
+  border-radius: 0;
+  clip-path: var(--hud-cut-md);
+  box-shadow: var(--shadow-1);
+  backdrop-filter: blur(16px) saturate(120%);
+  transform: perspective(1000px) rotateX(0.55deg);
+  transform-origin: 50% 100%;
+  transition: transform 0.35s var(--ease), border-color 0.25s, box-shadow 0.35s;
+}
+
+html[data-theme="hud"] .stack-card {
+  color: var(--color-text);
+  background-color: var(--hud-panel);
+  background-image:
+    linear-gradient(145deg, rgba(255, 107, 0, 0.045), transparent 38%),
+    var(--hud-noise);
+  border: 1px solid transparent;
+  border-radius: 0;
+  box-shadow: var(--shadow-1);
+  clip-path: var(--hud-cut-md);
+  backdrop-filter: blur(16px) saturate(120%);
+  transform: perspective(1000px) translate(var(--tx, 0), var(--ty, 0)) rotate(var(--rot, 0deg)) rotateX(0.65deg);
+  transform-origin: 50% 100%;
+  transition: transform 0.35s var(--ease), border-color 0.25s, box-shadow 0.35s;
+}
+
+html[data-theme="hud"] .stack-card::before {
+  height: 2px;
+  background: var(--hud-orange);
+  box-shadow: 0 0 9px rgba(255, 107, 0, 0.45);
+}
+
+html[data-theme="hud"] .stack-card::after {
+  content: '';
+  position: absolute;
+  inset: 1px;
+  border: 1px solid rgba(168, 189, 196, 0.16);
+  clip-path: var(--hud-cut-inner);
+  background-image: linear-gradient(90deg, transparent, rgba(255, 107, 0, 0.72), transparent);
+  background-repeat: no-repeat;
+  background-size: 26% 1px;
+  background-position: -40% 0;
+  animation: hud-edge 6.2s linear infinite;
+  pointer-events: none;
+}
+
+html[data-theme="hud"] .stack-card .card-name,
+html[data-theme="hud"] .stack-card .card-title,
+html[data-theme="hud"] .stack-card .card-quote {
+  color: var(--color-text);
+}
+
+html[data-theme="hud"] .stack-card .card-title,
+html[data-theme="hud"] .stack-card .card-quote,
+html[data-theme="hud"] .stack-card .card-kicker,
+html[data-theme="hud"] .stack-card .archive-no {
+  color: var(--color-text-muted);
+}
+
+html[data-theme="hud"] .stack-card .card-quote {
+  color: var(--color-text-2);
+  border-left-color: rgba(255, 107, 0, 0.32);
+}
+
+html[data-theme="hud"] .stack-card .card-sign-badge,
+html[data-theme="hud"] .stack-card .card-open {
+  color: var(--color-text-muted);
+}
+
+html[data-theme="hud"] .stack-card .card-open {
+  color: var(--hud-orange);
+}
+
+html[data-theme="hud"] .stack-card:hover,
+html[data-theme="hud"] .stack-card:focus-within {
+  border-color: var(--hud-orange);
+  box-shadow: 0 18px 38px -14px rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+/* 全息投影开机：只在页面渲染时播放一次，不改变日常 hover 的 transform */
+html[data-theme="hud"] .record,
+html[data-theme="hud"] .timeline-card,
+html[data-theme="hud"] .document-card,
+html[data-theme="hud"] .mission-card,
+html[data-theme="hud"] .faction-card,
+html[data-theme="hud"] .archive-card,
+html[data-theme="hud"] .galaxy-card,
+html[data-theme="hud"] .data-card,
+html[data-theme="hud"] .stack-card {
+  animation: hud-boot 0.55s cubic-bezier(0.22, 0.68, 0.24, 1) backwards;
+}
+
+html[data-theme="hud"] .record:hover,
+html[data-theme="hud"] .timeline-card:hover,
+html[data-theme="hud"] .document-card:hover,
+html[data-theme="hud"] .mission-card:hover,
+html[data-theme="hud"] .faction-card:hover,
+html[data-theme="hud"] .archive-card:hover,
+html[data-theme="hud"] .galaxy-card:hover,
+html[data-theme="hud"] .data-card:hover {
+  transform: perspective(1000px) rotateX(0deg) translateY(-4px);
+  border-color: var(--hud-orange);
+  box-shadow: 0 18px 38px -14px rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+html[data-theme="hud"] .record::before,
+html[data-theme="hud"] .timeline-card::before,
+html[data-theme="hud"] .document-card::before,
+html[data-theme="hud"] .mission-card::before,
+html[data-theme="hud"] .faction-card::before,
+html[data-theme="hud"] .archive-card::before,
+html[data-theme="hud"] .galaxy-card::before,
+html[data-theme="hud"] .data-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background:
+    linear-gradient(var(--hud-line), var(--hud-line)) left top / 34px 1px no-repeat,
+    linear-gradient(var(--hud-line), var(--hud-line)) right top / 34px 1px no-repeat,
+    linear-gradient(var(--hud-line), var(--hud-line)) left bottom / 34px 1px no-repeat,
+    linear-gradient(var(--hud-line), var(--hud-line)) right bottom / 34px 1px no-repeat,
+    linear-gradient(var(--hud-line), var(--hud-line)) left 18px top 18px / 1px 16px no-repeat,
+    linear-gradient(var(--hud-line), var(--hud-line)) right 18px top 18px / 1px 16px no-repeat,
+    linear-gradient(var(--hud-orange), var(--hud-orange)) 13px 13px / 8px 1px no-repeat,
+    linear-gradient(var(--hud-orange), var(--hud-orange)) 13px 13px / 1px 8px no-repeat,
+    linear-gradient(var(--hud-line), var(--hud-line)) calc(100% - 21px) 13px / 8px 1px no-repeat,
+    linear-gradient(var(--hud-line), var(--hud-line)) calc(100% - 21px) 13px / 1px 8px no-repeat,
+    linear-gradient(var(--hud-line), var(--hud-line)) 13px calc(100% - 15px) / 8px 1px no-repeat,
+    linear-gradient(var(--hud-line), var(--hud-line)) calc(100% - 21px) calc(100% - 15px) / 8px 1px no-repeat;
+  opacity: 0.82;
+  transition: opacity 0.2s;
+}
+
+html[data-theme="hud"] .record::after,
+html[data-theme="hud"] .timeline-card::after,
+html[data-theme="hud"] .document-card::after,
+html[data-theme="hud"] .mission-card::after,
+html[data-theme="hud"] .faction-card::after,
+html[data-theme="hud"] .archive-card::after,
+html[data-theme="hud"] .galaxy-card::after {
+  content: 'SEC.01 // [OK]   |||||';
+  position: absolute;
+  inset: 1px;
+  z-index: 2;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  padding: 4px 10px 5px;
+  color: rgba(168, 189, 196, 0.42);
+  border: 1px solid rgba(168, 189, 196, 0.14);
+  clip-path: var(--hud-cut-inner);
+  background-image: linear-gradient(90deg, transparent, rgba(255, 107, 0, 0.72), transparent);
+  background-repeat: no-repeat;
+  background-size: 26% 1px;
+  background-position: -40% 0;
+  animation: hud-edge 5.8s linear infinite;
+  font-family: var(--font-ui);
+  font-size: 0.46rem;
+  letter-spacing: 0.08em;
+  pointer-events: none;
+  transition: border-color 0.2s, color 0.2s;
+}
+
+html[data-theme="hud"] .record:hover::before,
+html[data-theme="hud"] .timeline-card:hover::before,
+html[data-theme="hud"] .document-card:hover::before,
+html[data-theme="hud"] .mission-card:hover::before,
+html[data-theme="hud"] .faction-card:hover::before,
+html[data-theme="hud"] .archive-card:hover::before,
+html[data-theme="hud"] .galaxy-card:hover::before,
+html[data-theme="hud"] .data-card:hover::before {
+  opacity: 1;
+}
+
+html[data-theme="hud"] .record:hover::after,
+html[data-theme="hud"] .timeline-card:hover::after,
+html[data-theme="hud"] .document-card:hover::after,
+html[data-theme="hud"] .mission-card:hover::after,
+html[data-theme="hud"] .faction-card:hover::after,
+html[data-theme="hud"] .archive-card:hover::after,
+html[data-theme="hud"] .galaxy-card:hover::after {
+  color: var(--hud-orange);
+  border-color: rgba(255, 107, 0, 0.55);
+  animation-duration: 2.8s;
+}
+
+html[data-theme="hud"] .record-body,
+html[data-theme="hud"] .timeline-card-body,
+html[data-theme="hud"] .document-card-body {
+  background: transparent;
+  color: var(--color-text);
+}
+
+html[data-theme="hud"] .record-foot {
+  color: var(--color-text-muted);
+  border-top: 1px solid var(--hud-line);
+  font-family: var(--font-ui);
+}
+
+html[data-theme="hud"] .prose,
+html[data-theme="hud"] .record-prose,
+html[data-theme="hud"] .timeline-summary,
+html[data-theme="hud"] .document-card p,
+html[data-theme="hud"] .mission-card p,
+html[data-theme="hud"] .faction-card p {
+  color: var(--color-text-2);
+}
+
+html[data-theme="hud"] .record-prose {
+  position: relative;
+  padding-left: 16px;
+  border-left: 1px solid rgba(255, 107, 0, 0.24);
+  background: rgba(0, 0, 0, 0.16);
+}
+
+html[data-theme="hud"] .record-prose::before {
+  content: '';
+  position: absolute;
+  left: -1px;
+  top: 0;
+  width: 1px;
+  height: 42%;
+  background: linear-gradient(180deg, transparent, var(--hud-orange), transparent);
+  animation: hud-data-flow 4.8s linear infinite;
+}
+
+html[data-theme="hud"] .record-lede,
+html[data-theme="hud"] .page-lede {
+  color: var(--hud-steel);
+}
+
+html[data-theme="hud"] .hero-lede::after,
+html[data-theme="hud"] .record-prose p:last-child::after {
+  content: '_';
+  color: var(--hud-orange);
+  animation: hud-cursor 1.15s steps(2, start) infinite;
+}
+
+html[data-theme="hud"] .detail-heading {
+  padding-bottom: 6px;
+  border-bottom: 1px solid rgba(168, 189, 196, 0.12);
+  font-family: var(--font-ui);
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+}
+
+html[data-theme="hud"] .detail-heading::before {
+  content: '// ';
+  color: var(--hud-orange);
+}
+
+html[data-theme="hud"] .tag,
+html[data-theme="hud"] .stamp-chip,
+html[data-theme="hud"] .meta-grid span,
+html[data-theme="hud"] .document-type-chip,
+html[data-theme="hud"] .mission-status {
+  color: var(--color-text-muted);
+  background: rgba(168, 189, 196, 0.04);
+  border-color: var(--hud-line);
+  border-radius: 0;
+  font-family: var(--font-ui);
+}
+
+html[data-theme="hud"] .tag-link:hover,
+html[data-theme="hud"] .tag:hover {
+  color: #050709;
+  background: var(--hud-orange);
+  border-color: var(--hud-orange);
+}
+
+html[data-theme="hud"] .meta-grid {
+  border-top: 1px solid var(--hud-line);
+  border-bottom: 1px solid var(--hud-line);
+}
+
+html[data-theme="hud"] .meta-grid > div {
+  border-right: 1px solid rgba(168, 189, 196, 0.09);
+}
+
+html[data-theme="hud"] .btn {
+  border-radius: 0;
+  font-family: var(--font-ui);
+  letter-spacing: 0.08em;
+}
+
+html[data-theme="hud"] .btn-primary {
+  color: #050709;
+  background: var(--hud-orange);
+  border-color: var(--hud-orange);
+}
+
+html[data-theme="hud"] .btn-ghost,
+html[data-theme="hud"] .btn-ghost:hover {
+  color: var(--hud-steel);
+  background: rgba(9, 14, 17, 0.7);
+  border-color: var(--hud-line);
+}
+
+html[data-theme="hud"] .btn-ghost:hover {
+  color: var(--hud-orange);
+  border-color: var(--hud-orange);
+}
+
+html[data-theme="hud"] .text-link {
+  font-family: var(--font-ui);
+}
+
+/* 文献 / 报纸 / 特殊档案 */
+html[data-theme="hud"] .letter-sheet,
+html[data-theme="hud"] .special-sheet,
+html[data-theme="hud"] .newspaper-sheet,
+html[data-theme="hud"] .document-detail-toolbar {
+  color: var(--color-text);
+  background-color: var(--hud-panel);
+  background-image: var(--hud-noise);
+  border: 1px solid var(--hud-line);
+  border-radius: 0;
+  clip-path: var(--hud-cut-md);
+  box-shadow: var(--shadow-2);
+}
+
+html[data-theme="hud"] .newspaper-masthead,
+html[data-theme="hud"] .special-head,
+html[data-theme="hud"] .letter-sheet-head {
+  border-bottom: 1px solid var(--hud-line);
+}
+
+html[data-theme="hud"] .newspaper-name,
+html[data-theme="hud"] .letter-sheet-title,
+html[data-theme="hud"] .special-title {
+  color: var(--color-text);
+  font-family: var(--font-heading);
+}
+
+html[data-theme="hud"] .newspaper-sheet .prose,
+html[data-theme="hud"] .special-prose,
+html[data-theme="hud"] .letter-body {
+  color: var(--color-text-2);
+}
+
+html[data-theme="hud"] .news-notice,
+html[data-theme="hud"] .news-ad,
+html[data-theme="hud"] .news-quote {
+  background: rgba(8, 12, 15, 0.7);
+  border-color: var(--hud-line);
+  border-radius: 0;
+}
+
+/* 编年史 */
+html[data-theme="hud"] .chrono-card {
+  color: var(--color-text);
+  background: var(--hud-panel);
+  border: 1px solid var(--hud-line);
+  border-radius: 0;
+  clip-path: var(--hud-cut-sm);
+  box-shadow: var(--shadow-1);
+}
+
+html[data-theme="hud"] .chrono-title,
+html[data-theme="hud"] .chrono-title a {
+  color: var(--color-text);
+}
+
+html[data-theme="hud"] .chrono-summary {
+  color: var(--color-text-2);
+}
+
+html[data-theme="hud"] .chrono-date,
+html[data-theme="hud"] .chrono-record-no,
+html[data-theme="hud"] .chrono-year-head {
+  font-family: var(--font-ui);
+}
+
+html[data-theme="hud"] .chrono-guide,
+html[data-theme="hud"] .relationship-guide {
+  stroke: rgba(168, 189, 196, 0.16);
+}
+
+html[data-theme="hud"] .chrono-node {
+  background: var(--hud-orange);
+  box-shadow: 0 0 0 4px rgba(255, 107, 0, 0.08);
+}
+
+/* 关系图 / 数据管理 */
+html[data-theme="hud"] .relationship-graph {
+  background: rgba(8, 12, 15, 0.64);
+  border: 1px solid var(--hud-line);
+  border-radius: 0;
+  clip-path: var(--hud-cut-md);
+  backdrop-filter: blur(12px) saturate(120%);
+}
+
+html[data-theme="hud"] .graph-node-disc {
+  color: var(--color-text);
+  background: #0d1317;
+  border-color: var(--hud-orange);
+}
+
+html[data-theme="hud"] .stats-grid .stat-card,
+html[data-theme="hud"] .data-grid .data-card {
+  background: var(--hud-panel);
+  border-color: var(--hud-line);
+  border-radius: 0;
+  clip-path: var(--hud-cut-sm);
+}
+
+html[data-theme="hud"] .data-card h3,
+html[data-theme="hud"] .stat-card b {
+  color: var(--hud-orange);
+}
+
+/* 设置抽屉 */
+html[data-theme="hud"] .display-dialog,
+html[data-theme="hud"] .drawer {
+  color: var(--color-text);
+  background-color: rgba(10, 15, 19, var(--hud-panel-opacity));
+  background-image: var(--hud-noise);
+  border: 1px solid var(--hud-line);
+  border-radius: 0;
+  clip-path: var(--hud-cut-md);
+  box-shadow: var(--shadow-2);
+  backdrop-filter: blur(18px) saturate(120%);
+}
+
+html[data-theme="hud"] .display-dialog-head,
+html[data-theme="hud"] .display-dialog-foot,
+html[data-theme="hud"] .drawer-head,
+html[data-theme="hud"] .drawer-foot {
+  border-color: var(--hud-line);
+  background: rgba(7, 11, 14, 0.7);
+}
+
+html[data-theme="hud"] .display-dialog-head h2,
+html[data-theme="hud"] .drawer-head h2 {
+  color: var(--color-text);
+}
+
+html[data-theme="hud"] .display-section {
+  border-color: var(--hud-line);
+}
+
+html[data-theme="hud"] .font-area-row,
+html[data-theme="hud"] .relation-type-row,
+html[data-theme="hud"] .form-field input,
+html[data-theme="hud"] .form-field textarea,
+html[data-theme="hud"] .form-field select,
+html[data-theme="hud"] .font-area-label select,
+html[data-theme="hud"] .font-custom-input {
+  color: var(--color-text);
+  background: rgba(7, 11, 14, 0.72);
+  border-color: var(--hud-line);
+  border-radius: 0;
+}
+
+html[data-theme="hud"] .form-field input:focus,
+html[data-theme="hud"] .form-field textarea:focus,
+html[data-theme="hud"] .form-field select:focus {
+  border-color: var(--hud-orange);
+  box-shadow: 0 0 0 2px rgba(255, 107, 0, 0.1);
+}
+
+html[data-theme="hud"] .drawer .multi-option {
+  border-bottom-color: rgba(168, 189, 196, 0.08);
+}
+
+html[data-theme="hud"] .drawer .multi-option:hover,
+html[data-theme="hud"] .drawer .multi-option:focus-visible {
+  background: rgba(255, 107, 0, 0.07);
+}
+
+html[data-theme="hud"] .drawer .multi-check {
+  border-radius: 0;
+  border-color: var(--hud-line);
+  background: rgba(9, 14, 17, 0.8);
+}
+
+html[data-theme="hud"] .drawer .multi-option[aria-checked="true"] .multi-check {
+  background: var(--hud-orange);
+  border-color: var(--hud-orange);
+}
+
+html[data-theme="hud"] .drawer .multi-option[aria-checked="true"] .multi-check::after {
+  border-color: #050709;
+}
+
+html[data-theme="hud"] .drawer .multi-copy b {
+  color: var(--color-text);
+}
+
+html[data-theme="hud"] .drawer .multi-copy small {
+  color: var(--color-text-muted);
+}
+
+/* 主题卡片本身也使用 HUD 材质 */
+html[data-theme="hud"] .theme-card {
+  color: var(--color-text);
+  background: rgba(8, 13, 16, 0.8);
+  border-color: var(--hud-line);
+  border-radius: 0;
+  clip-path: var(--hud-cut-sm);
+}
+
+html[data-theme="hud"] .theme-card.is-active {
+  border-color: var(--hud-orange);
+  box-shadow: inset 3px 0 0 var(--hud-orange);
+}
+
+html[data-theme="hud"] .theme-active-label {
+  color: var(--hud-orange);
+}
+
+html[data-theme="hud"] .hud-tuning {
+  background: var(--hud-panel);
+  border: 1px dashed rgba(168, 189, 196, 0.18);
+  clip-path: var(--hud-cut-sm);
+}
+
+html[data-theme="hud"] .hud-tuning-head {
+  color: var(--color-text-muted);
+}
+
+html[data-theme="hud"] .hud-tuning-live {
+  color: var(--hud-orange);
+}
+
+/* 人物卷宗 / 文献封套 / 任务页：这些页面不是 .record，必须单独收进暗色材质 */
+html[data-theme="hud"] .dossier-cover,
+html[data-theme="hud"] .dossier-sheet,
+html[data-theme="hud"] .letter-cover,
+html[data-theme="hud"] .letter-sheet,
+html[data-theme="hud"] .special-sheet,
+html[data-theme="hud"] .special-paper,
+html[data-theme="hud"] .document-letter,
+html[data-theme="hud"] .document-flat,
+html[data-theme="hud"] .letter-paper,
+html[data-theme="hud"] .mission-sheet,
+html[data-theme="hud"] .event-hero,
+html[data-theme="hud"] .faction-hero,
+html[data-theme="hud"] .planet-hero,
+html[data-theme="hud"] .location-hero {
+  color: var(--color-text);
+  background-color: var(--hud-panel);
+  background-image:
+    linear-gradient(125deg, rgba(255, 107, 0, 0.035), transparent 30%),
+    var(--hud-noise);
+  border: 1px solid var(--hud-line);
+  border-radius: 0;
+  clip-path: var(--hud-cut-md);
+  box-shadow: var(--shadow-2);
+}
+
+html[data-theme="hud"] .dossier-cover::after,
+html[data-theme="hud"] .letter-cover::after,
+html[data-theme="hud"] .dossier-sheet::after,
+html[data-theme="hud"] .letter-sheet::after,
+html[data-theme="hud"] .mission-sheet::before {
+  border-color: rgba(168, 189, 196, 0.13);
+}
+
+html[data-theme="hud"] .dossier-flap {
+  opacity: 0.3;
+  filter: grayscale(1);
+}
+
+html[data-theme="hud"] .dossier-thread,
+html[data-theme="hud"] .letter-cover-thread {
+  opacity: 0.2;
+  filter: grayscale(1);
+}
+
+html[data-theme="hud"] .dossier-name,
+html[data-theme="hud"] .dossier-title,
+html[data-theme="hud"] .dossier-sub,
+html[data-theme="hud"] .dossier-no,
+html[data-theme="hud"] .dossier-eyebrow,
+html[data-theme="hud"] .sheet-name,
+html[data-theme="hud"] .sheet-title,
+html[data-theme="hud"] .special-paper,
+html[data-theme="hud"] .special-title,
+html[data-theme="hud"] .special-summary,
+html[data-theme="hud"] .document-title,
+html[data-theme="hud"] .document-flat .document-title,
+html[data-theme="hud"] .letter-cover-title,
+html[data-theme="hud"] .letter-cover-date,
+html[data-theme="hud"] .letter-cover-note,
+html[data-theme="hud"] .letter-cover-index,
+html[data-theme="hud"] .letter-sheet-title,
+html[data-theme="hud"] .letter-sheet-sub,
+html[data-theme="hud"] .faction-name,
+html[data-theme="hud"] .faction-motto,
+html[data-theme="hud"] .event-title,
+html[data-theme="hud"] .planet-name,
+html[data-theme="hud"] .location-name,
+html[data-theme="hud"] .mission-sheet h2,
+html[data-theme="hud"] .mission-sheet h3 {
+  color: var(--color-text);
+}
+
+html[data-theme="hud"] .dossier-eyebrow,
+html[data-theme="hud"] .dossier-no,
+html[data-theme="hud"] .dossier-sub,
+html[data-theme="hud"] .letter-cover-date,
+html[data-theme="hud"] .letter-cover-index,
+html[data-theme="hud"] .letter-sheet-sub,
+html[data-theme="hud"] .faction-motto,
+html[data-theme="hud"] .avatar-file-mark {
+  color: var(--color-text-muted);
+  font-family: var(--font-ui);
+}
+
+html[data-theme="hud"] .dossier-title,
+html[data-theme="hud"] .letter-cover-note {
+  color: var(--hud-orange);
+}
+
+html[data-theme="hud"] .cover-seal,
+html[data-theme="hud"] .letter-cover-seal {
+  filter: drop-shadow(0 0 12px rgba(255, 107, 0, 0.12));
+}
+
+html[data-theme="hud"] .wax-seal {
+  color: #050709;
+  background: radial-gradient(circle at 38% 30%, #ff9447, #ff6b00 52%, #9d3f00);
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+
+html[data-theme="hud"] .mini-seal {
+  color: #050709;
+  background: var(--hud-orange);
+  border-color: var(--hud-orange);
+}
+
+html[data-theme="hud"] .dossier-open-btn,
+html[data-theme="hud"] .btn-seal {
+  color: #050709;
+  background: var(--hud-orange);
+  border-color: var(--hud-orange);
+  border-radius: 0;
+  clip-path: var(--hud-cut-sm);
+  font-family: var(--font-ui);
+}
+
+html[data-theme="hud"] .dossier-open-btn:hover,
+html[data-theme="hud"] .btn-seal:hover {
+  background: #ff9447;
+  border-color: #ff9447;
+}
+
+html[data-theme="hud"] .seal-btn-mark {
+  color: var(--hud-orange);
+  background: #050709;
+  border-color: rgba(255, 107, 0, 0.4);
+}
+
+/* 列表 / 分类小页签 */
+html[data-theme="hud"] .doc-category-card,
+html[data-theme="hud"] .doc-diary-card,
+html[data-theme="hud"] .doc-letter-card,
+html[data-theme="hud"] .doc-newspaper-card,
+html[data-theme="hud"] .doc-notice-card,
+html[data-theme="hud"] .doc-special-card,
+html[data-theme="hud"] .doc-wanted-card {
+  color: var(--color-text);
+  background: var(--hud-panel);
+  border-color: var(--hud-line);
+  border-radius: 0;
+  clip-path: var(--hud-cut-sm);
+}
+
+html[data-theme="hud"] .doc-category-card p,
+html[data-theme="hud"] .doc-diary-card p,
+html[data-theme="hud"] .doc-letter-card p,
+html[data-theme="hud"] .doc-newspaper-card p,
+html[data-theme="hud"] .doc-notice-card p,
+html[data-theme="hud"] .doc-special-card p,
+html[data-theme="hud"] .doc-wanted-card p {
+  color: var(--color-text-muted);
+}
+
+html[data-theme="hud"] .doc-category-card.is-active {
+  border-color: var(--hud-orange);
+  box-shadow: inset 3px 0 0 var(--hud-orange);
+}
+
+/* 术语 / 关系索引 / 编年史行 */
+html[data-theme="hud"] .term-entry,
+html[data-theme="hud"] .term-group,
+html[data-theme="hud"] .relationship-index-item,
+html[data-theme="hud"] .relationship-entry,
+html[data-theme="hud"] .event-line-row {
+  color: var(--color-text);
+  background: rgba(10, 16, 20, 0.66);
+  border-color: var(--hud-line);
+  border-radius: 0;
+  clip-path: var(--hud-cut-sm);
+}
+
+html[data-theme="hud"] .term-entry.is-target,
+html[data-theme="hud"] .relationship-index-item.is-active {
+  border-color: var(--hud-orange);
+  box-shadow: inset 3px 0 0 var(--hud-orange);
+}
+
+html[data-theme="hud"] .term-entry p,
+html[data-theme="hud"] .term-definition,
+html[data-theme="hud"] .relationship-index-item p,
+html[data-theme="hud"] .relationship-entry p {
+  color: var(--color-text-muted);
+}
+
+html[data-theme="hud"] .term-entry-head b,
+html[data-theme="hud"] .term-entry-head a,
+html[data-theme="hud"] .relationship-index-head b {
+  color: var(--color-text);
+}
+
+html[data-theme="hud"] .term-tooltip {
+  color: var(--color-text);
+  background: rgba(10, 15, 19, 0.96);
+  border-color: var(--hud-line);
+  border-radius: 0;
+  clip-path: var(--hud-cut-sm);
+  box-shadow: var(--shadow-2);
+}
+
+html[data-theme="hud"] .term-tooltip p,
+html[data-theme="hud"] .term-tooltip-hint {
+  color: var(--color-text-muted);
+}
+
+html[data-theme="hud"] .term-tooltip-close {
+  color: var(--hud-orange);
+}
+
+/* 仪表盘 */
+html[data-theme="hud"] .hero-seal-card {
+  overflow: visible;
+}
+
+html[data-theme="hud"] .hero-seal-card .wax-seal {
+  display: none;
+}
+
+html[data-theme="hud"] .hud-instrument {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(220px, 72vw);
+  aspect-ratio: 1;
+  margin: 0 auto 6px;
+  color: var(--hud-orange);
+  font-family: var(--font-ui);
+}
+
+html[data-theme="hud"] .hud-ring {
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 0 7px rgba(255, 107, 0, 0.28));
+}
+
+html[data-theme="hud"] .hud-ring-track {
+  fill: rgba(7, 10, 12, 0.82);
+  stroke: rgba(168, 189, 196, 0.18);
+  stroke-width: 1;
+}
+
+html[data-theme="hud"] .hud-ring-tick {
+  stroke: rgba(168, 189, 196, 0.5);
+  stroke-width: 0.7;
+}
+
+html[data-theme="hud"] .hud-ring-tick--major {
+  stroke: var(--hud-orange);
+  stroke-width: 1.1;
+}
+
+html[data-theme="hud"] .hud-ring-progress {
+  fill: none;
+  stroke: var(--hud-orange);
+  stroke-width: 2;
+  stroke-linecap: butt;
+  stroke-dasharray: 420;
+  stroke-dashoffset: 74;
+  filter: drop-shadow(0 0 6px rgba(255, 107, 0, 0.6));
+  animation: hud-ring-breathe 4.2s ease-in-out infinite;
+}
+
+html[data-theme="hud"] .hud-ring-scan {
+  position: absolute;
+  inset: 13%;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, transparent 0deg, rgba(255, 107, 0, 0.16) 12deg, transparent 44deg);
+  animation: hud-ring-spin 9s linear infinite;
+  pointer-events: none;
+}
+
+html[data-theme="hud"] .hud-ring-crosshair {
+  stroke: rgba(168, 189, 196, 0.28);
+  stroke-width: 0.6;
+}
+
+html[data-theme="hud"] .hud-ring-readout {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  text-align: center;
+}
+
+html[data-theme="hud"] .hud-ring-readout b {
+  color: var(--color-text);
+  font-family: var(--font-heading);
+  font-size: 2rem;
+  font-weight: 500;
+  line-height: 1;
+}
+
+html[data-theme="hud"] .hud-ring-readout span {
+  color: var(--hud-orange);
+  font-size: 0.5rem;
+  letter-spacing: 0.16em;
+}
+
+html[data-theme="hud"] .hud-ring-readout small {
+  color: var(--color-text-muted);
+  font-size: 0.44rem;
+  letter-spacing: 0.08em;
+}
+
+html[data-theme="hud"] .hud-canvas {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: 0.42;
+}
+
+html[data-theme="hud"] .hud-telemetry {
+  position: fixed;
+  left: 18px;
+  bottom: 15px;
+  z-index: 3;
+  display: grid;
+  gap: 2px;
+  max-width: 260px;
+  color: rgba(168, 189, 196, 0.56);
+  font-family: var(--font-ui);
+  font-size: 0.48rem;
+  letter-spacing: 0.08em;
+  line-height: 1.5;
+  pointer-events: none;
+  text-shadow: 0 0 8px rgba(0, 0, 0, 0.8);
+}
+
+html[data-theme="hud"] .hud-telemetry-kicker {
+  color: var(--hud-orange);
+  opacity: 0.7;
+}
+
+html[data-theme="hud"] .hud-telemetry-line {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+html[data-theme="hud"] .hud-telemetry-cursor {
+  color: var(--hud-orange);
+  animation: hud-cursor 1.15s steps(2, start) infinite;
+}
+
+/* 页面底部数据流 */
+html[data-theme="hud"] .site-footer::before {
+  content: '';
+  display: block;
+  width: 100%;
+  height: 1px;
+  margin-bottom: 14px;
+  background: linear-gradient(90deg, transparent, rgba(255, 107, 0, 0.45), transparent);
+  animation: hud-data-flow-x 6s linear infinite;
+}
+
+html[data-theme="hud"] .site-footer {
+  color: var(--color-text-muted);
+  border-top: 1px solid var(--hud-line);
+}
+
+html[data-theme="hud"] .footer-fleuron {
+  color: var(--hud-orange);
+}
+
+/* ==========================================================================
+   动效降级
+   ========================================================================== */
+
+html[data-theme="hud"] ::selection {
+  background: var(--hud-orange);
+  color: #050709;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-theme="hud"] {
+    scroll-behavior: auto;
+  }
+
+  html[data-theme="hud"] *,
+  html[data-theme="hud"] *::before,
+  html[data-theme="hud"] *::after {
+    animation: none;
+    transition: none;
+  }
+
+  html[data-theme="hud"] .hud-canvas,
+  html[data-theme="hud"] .hud-ring-scan {
+    display: none;
+  }
+
+  html[data-theme="hud"] body::after,
+  html[data-theme="hud"] .hud-ring-progress,
+  html[data-theme="hud"] .hud-ring-scan,
+  html[data-theme="hud"] .hero-lede::after,
+  html[data-theme="hud"] .record-prose::before,
+  html[data-theme="hud"] .record-prose p:last-child::after,
+  html[data-theme="hud"] .site-footer::before,
+  html[data-theme="hud"] .hud-telemetry-cursor,
+  html[data-theme="hud"] .record,
+  html[data-theme="hud"] .timeline-card,
+  html[data-theme="hud"] .document-card,
+  html[data-theme="hud"] .mission-card,
+  html[data-theme="hud"] .faction-card,
+  html[data-theme="hud"] .archive-card,
+  html[data-theme="hud"] .galaxy-card,
+  html[data-theme="hud"] .data-card,
+  html[data-theme="hud"] .stack-card,
+  html[data-theme="hud"] .record::after,
+  html[data-theme="hud"] .timeline-card::after,
+  html[data-theme="hud"] .document-card::after,
+  html[data-theme="hud"] .mission-card::after,
+  html[data-theme="hud"] .faction-card::after,
+  html[data-theme="hud"] .archive-card::after,
+  html[data-theme="hud"] .galaxy-card::after,
+  html[data-theme="hud"] .stack-card::after {
+    animation: none;
+  }
+}
+
+@keyframes hud-boot {
+  from {
+    opacity: 0;
+    clip-path: inset(0 0 94% 0);
+  }
+  to {
+    opacity: 1;
+    clip-path: inset(0);
+  }
+}
+
+@keyframes hud-edge {
+  from { background-position: -40% 0; }
+  to { background-position: 140% 0; }
+}
+
+@keyframes hud-scanlines {
+  from { background-position: 0 0, 0 0; }
+  to { background-position: 0 24px, 0 0; }
+}
+
+@keyframes hud-cursor {
+  0%, 45% { opacity: 1; }
+  46%, 100% { opacity: 0; }
+}
+
+@keyframes hud-ring-spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes hud-ring-breathe {
+  0%, 100% { opacity: 0.78; filter: drop-shadow(0 0 4px rgba(255, 107, 0, 0.35)); }
+  50% { opacity: 1; filter: drop-shadow(0 0 8px rgba(255, 107, 0, 0.62)); }
+}
+
+@keyframes hud-data-flow {
+  0% { transform: translateY(-100%); opacity: 0; }
+  14% { opacity: 0.8; }
+  72% { opacity: 0.5; }
+  100% { transform: translateY(260%); opacity: 0; }
+}
+
+@keyframes hud-data-flow-x {
+  from { background-position: -100% 0; }
+  to { background-position: 200% 0; }
+}
+
+/* 移动端：保持单列，取消 3D 透视，保证正文可读 */
+@media (max-width: 760px) {
+  html[data-theme="hud"] .book {
+    width: 100%;
+    margin: 0;
+    clip-path: none;
+    border-left: 0;
+    border-right: 0;
+  }
+
+  html[data-theme="hud"] .record:hover,
+  html[data-theme="hud"] .timeline-card:hover,
+  html[data-theme="hud"] .document-card:hover,
+  html[data-theme="hud"] .mission-card:hover,
+  html[data-theme="hud"] .faction-card:hover,
+  html[data-theme="hud"] .archive-card:hover,
+  html[data-theme="hud"] .galaxy-card:hover,
+  html[data-theme="hud"] .data-card:hover {
+    transform: none;
+  }
+
+  html[data-theme="hud"] .record-prose {
+    padding-left: 0;
+    border-left: 0;
+    background: transparent;
+  }
+
+  html[data-theme="hud"] .record-prose::before {
+    display: none;
+  }
+
+  html[data-theme="hud"] .hud-instrument {
+    width: min(180px, 64vw);
+  }
+
+  html[data-theme="hud"] .hud-canvas {
+    opacity: 0.25;
+  }
+
+  html[data-theme="hud"] .hud-telemetry {
+    display: none;
+  }
+}
+
+/* ==========================================================================
+   ARMOR PASS
+   在原有 HUD 之上增加深空纵深、SVG 装甲框、鼠标追踪光斑和雷达层。
+   这一层只覆盖尺寸、边框、阴影、背景与伪元素，不改任何布局结构。
+   ========================================================================== */
+
+html[data-theme="hud"] .hud-book-frame {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  overflow: hidden;
+  color: rgba(255, 107, 0, 0.52);
+  pointer-events: none;
+  opacity: 0.72;
+}
+
+html[data-theme="hud"] .hud-book-frame svg {
+  width: 100%;
+  height: 100%;
+}
+
+html[data-theme="hud"] .hud-radar {
+  position: absolute;
+  top: 96px;
+  right: 36px;
+  z-index: 0;
+  width: min(310px, 30vw);
+  aspect-ratio: 1;
+  color: rgba(255, 107, 0, 0.72);
+  opacity: 0.16;
+  pointer-events: none;
+  animation: hud-radar-spin 42s linear infinite;
+}
+
+html[data-theme="hud"] .hud-radar svg {
+  width: 100%;
+  height: 100%;
+}
+
+html[data-theme="hud"] .hud-radar-tick {
+  stroke: rgba(168, 189, 196, 0.65);
+  stroke-width: 0.7;
+}
+
+html[data-theme="hud"] .hud-radar-tick--major {
+  stroke: var(--hud-orange);
+  stroke-width: 1;
+}
+
+html[data-theme="hud"] .hud-radar-sweep {
+  fill: rgba(255, 107, 0, 0.08);
+  stroke: rgba(255, 107, 0, 0.5);
+  stroke-width: 0.7;
+}
+
+html[data-theme="hud"] .book {
+  background-color: rgba(10, 14, 18, 0.84);
+  border: 1px solid rgba(168, 189, 196, 0.24);
+  box-shadow: var(--shadow-2);
+}
+
+html[data-theme="hud"] .record,
+html[data-theme="hud"] .timeline-card,
+html[data-theme="hud"] .document-card,
+html[data-theme="hud"] .mission-card,
+html[data-theme="hud"] .faction-card,
+html[data-theme="hud"] .archive-card,
+html[data-theme="hud"] .galaxy-card,
+html[data-theme="hud"] .hero-seal-card,
+html[data-theme="hud"] .data-card,
+html[data-theme="hud"] .relationship-type-panel,
+html[data-theme="hud"] .relation-type-panel,
+html[data-theme="hud"] .synod-card {
+  --hud-spot-alpha: 0.04;
+  border: 0;
+  background-color: var(--hud-panel);
+  background-image:
+    radial-gradient(220px circle at var(--hud-spot-x) var(--hud-spot-y), rgba(255, 107, 0, var(--hud-spot-alpha)), transparent 72%),
+    linear-gradient(115deg, rgba(255, 107, 0, 0.035), transparent 27%),
+    var(--hud-noise);
+  box-shadow:
+    inset 0 0 0 2px var(--color-bg),
+    inset 0 0 0 3px rgba(168, 189, 196, 0.12),
+    var(--shadow-1);
+  clip-path: var(--hud-cut-md);
+  backdrop-filter: blur(12px) saturate(120%);
+  transform: perspective(1000px) rotateX(0.5deg);
+  transform-origin: 50% 100%;
+  transition: transform 0.38s var(--ease), border-color 0.25s, box-shadow 0.38s;
+}
+
+html[data-theme="hud"] .record::before,
+html[data-theme="hud"] .timeline-card::before,
+html[data-theme="hud"] .document-card::before,
+html[data-theme="hud"] .mission-card::before,
+html[data-theme="hud"] .faction-card::before,
+html[data-theme="hud"] .archive-card::before,
+html[data-theme="hud"] .galaxy-card::before,
+html[data-theme="hud"] .data-card::before {
+  content: '';
+  position: absolute;
+  inset: 2px;
+  z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(135deg, rgba(255, 107, 0, 0.95), rgba(168, 189, 196, 0.62) 32%, rgba(168, 189, 196, 0.2) 70%, rgba(255, 107, 0, 0.42));
+  -webkit-mask: var(--hud-frame-mask) center / 100% 100% no-repeat;
+  mask: var(--hud-frame-mask) center / 100% 100% no-repeat;
+  opacity: 0.78;
+  transition: opacity 0.2s, filter 0.2s;
+}
+
+html[data-theme="hud"] .record::after,
+html[data-theme="hud"] .timeline-card::after,
+html[data-theme="hud"] .document-card::after,
+html[data-theme="hud"] .mission-card::after,
+html[data-theme="hud"] .faction-card::after,
+html[data-theme="hud"] .archive-card::after,
+html[data-theme="hud"] .galaxy-card::after {
+  content: 'SYS.OK // 0.8ms   [SEC_04]   |||||';
+  position: absolute;
+  inset: 4px;
+  z-index: 3;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  padding: 4px 10px 5px;
+  color: rgba(168, 189, 196, 0.46);
+  border: 1px solid rgba(168, 189, 196, 0.14);
+  clip-path: var(--hud-cut-inner);
+  background-image:
+    radial-gradient(180px circle at var(--hud-spot-x) var(--hud-spot-y), rgba(255, 107, 0, calc(var(--hud-spot-alpha) * 1.7)), transparent 72%),
+    linear-gradient(90deg, transparent, rgba(255, 107, 0, 0.8), transparent),
+    repeating-linear-gradient(135deg, rgba(255, 107, 0, 0.86) 0 2px, rgba(0, 0, 0, 0.12) 2px 5px);
+  background-size: auto, 28% 1px, 26px 4px;
+  background-repeat: no-repeat, no-repeat, no-repeat;
+  background-position: 0 0, -40% 0, right 8px top 8px;
+  animation: hud-edge 5.8s linear infinite;
+  font-family: var(--font-ui);
+  font-size: 0.46rem;
+  letter-spacing: 0.08em;
+  pointer-events: none;
+  transition: border-color 0.2s, color 0.2s;
+}
+
+html[data-theme="hud"] .record:hover,
+html[data-theme="hud"] .timeline-card:hover,
+html[data-theme="hud"] .document-card:hover,
+html[data-theme="hud"] .mission-card:hover,
+html[data-theme="hud"] .faction-card:hover,
+html[data-theme="hud"] .archive-card:hover,
+html[data-theme="hud"] .galaxy-card:hover,
+html[data-theme="hud"] .data-card:hover,
+html[data-theme="hud"] .relationship-type-panel:hover {
+  --hud-spot-alpha: 0.12;
+  transform: perspective(1000px) rotateX(0deg) translateY(-5px);
+  box-shadow:
+    inset 0 0 0 2px var(--color-bg),
+    inset 0 0 0 3px rgba(255, 107, 0, 0.16),
+    0 16px 24px rgba(0, 0, 0, 0.48),
+    0 34px 62px rgba(0, 0, 0, 0.62),
+    0 80px 130px -40px rgba(0, 0, 0, 0.9);
+}
+
+html[data-theme="hud"] .record:hover::before,
+html[data-theme="hud"] .timeline-card:hover::before,
+html[data-theme="hud"] .document-card:hover::before,
+html[data-theme="hud"] .mission-card:hover::before,
+html[data-theme="hud"] .faction-card:hover::before,
+html[data-theme="hud"] .archive-card:hover::before,
+html[data-theme="hud"] .galaxy-card:hover::before,
+html[data-theme="hud"] .data-card:hover::before {
+  opacity: 1;
+  filter: drop-shadow(0 0 4px rgba(255, 107, 0, 0.55));
+}
+
+html[data-theme="hud"] .record:hover::after,
+html[data-theme="hud"] .timeline-card:hover::after,
+html[data-theme="hud"] .document-card:hover::after,
+html[data-theme="hud"] .mission-card:hover::after,
+html[data-theme="hud"] .faction-card:hover::after,
+html[data-theme="hud"] .archive-card:hover::after,
+html[data-theme="hud"] .galaxy-card:hover::after {
+  color: var(--hud-orange);
+  border-color: rgba(255, 107, 0, 0.58);
+  animation-duration: 2.8s;
+}
+
+html[data-theme="hud"] .stack-card {
+  --hud-spot-alpha: 0.04;
+  border: 0;
+  background-color: var(--hud-panel);
+  background-image:
+    radial-gradient(220px circle at var(--hud-spot-x) var(--hud-spot-y), rgba(255, 107, 0, var(--hud-spot-alpha)), transparent 72%),
+    linear-gradient(145deg, rgba(255, 107, 0, 0.05), transparent 38%),
+    var(--hud-noise);
+  box-shadow:
+    inset 0 0 0 2px var(--color-bg),
+    inset 0 0 0 3px rgba(168, 189, 196, 0.12),
+    var(--shadow-1);
+  clip-path: var(--hud-cut-md);
+  backdrop-filter: blur(12px) saturate(120%);
+  transform: perspective(1000px) translate(var(--tx, 0), var(--ty, 0)) rotate(var(--rot, 0deg)) rotateX(0.65deg);
+  transform-origin: 50% 100%;
+  transition: transform 0.38s var(--ease), border-color 0.25s, box-shadow 0.38s;
+}
+
+html[data-theme="hud"] .stack-card::before {
+  content: '';
+  position: absolute;
+  inset: 2px;
+  z-index: 2;
+  height: auto;
+  pointer-events: none;
+  background: linear-gradient(135deg, rgba(255, 107, 0, 0.92), rgba(168, 189, 196, 0.5) 34%, rgba(168, 189, 196, 0.16) 72%, rgba(255, 107, 0, 0.32));
+  -webkit-mask: var(--hud-frame-mask) center / 100% 100% no-repeat;
+  mask: var(--hud-frame-mask) center / 100% 100% no-repeat;
+  opacity: 0.7;
+}
+
+html[data-theme="hud"] .stack-card::after {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  z-index: 3;
+  border: 1px solid rgba(168, 189, 196, 0.14);
+  clip-path: var(--hud-cut-inner);
+  background-image: linear-gradient(90deg, transparent, rgba(255, 107, 0, 0.8), transparent);
+  background-size: 26% 1px;
+  background-repeat: no-repeat;
+  background-position: -40% 0;
+  animation: hud-edge 6.2s linear infinite;
+  pointer-events: none;
+}
+
+html[data-theme="hud"] .stack-card:hover,
+html[data-theme="hud"] .stack-card:focus-within {
+  --hud-spot-alpha: 0.12;
+  transform: perspective(1000px) translate(var(--tx, 0), calc(var(--ty, 0px) - 5px)) rotate(var(--rot, 0deg)) rotateX(0deg);
+  box-shadow:
+    inset 0 0 0 2px var(--color-bg),
+    inset 0 0 0 3px rgba(255, 107, 0, 0.16),
+    0 16px 24px rgba(0, 0, 0, 0.48),
+    0 34px 62px rgba(0, 0, 0, 0.62),
+    0 80px 130px -40px rgba(0, 0, 0, 0.9);
+}
+
+html[data-theme="hud"] .stack-card:hover::before,
+html[data-theme="hud"] .stack-card:focus-within::before {
+  opacity: 1;
+  filter: drop-shadow(0 0 4px rgba(255, 107, 0, 0.55));
+}
+
+html[data-theme="hud"] .stack-card:hover::after,
+html[data-theme="hud"] .stack-card:focus-within::after {
+  border-color: rgba(255, 107, 0, 0.58);
+  animation-duration: 2.8s;
+}
+
+html[data-theme="hud"] .dossier-cover,
+html[data-theme="hud"] .dossier-sheet,
+html[data-theme="hud"] .letter-cover,
+html[data-theme="hud"] .letter-sheet,
+html[data-theme="hud"] .special-sheet,
+html[data-theme="hud"] .document-letter,
+html[data-theme="hud"] .document-flat,
+html[data-theme="hud"] .letter-paper,
+html[data-theme="hud"] .mission-sheet,
+html[data-theme="hud"] .event-hero,
+html[data-theme="hud"] .faction-hero,
+html[data-theme="hud"] .planet-hero,
+html[data-theme="hud"] .location-hero {
+  background-color: var(--hud-panel);
+  border: 1px solid rgba(168, 189, 196, 0.2);
+  box-shadow:
+    inset 0 0 0 2px var(--color-bg),
+    inset 0 0 0 3px rgba(168, 189, 196, 0.1),
+    var(--shadow-2);
+  backdrop-filter: blur(12px) saturate(120%);
+}
+
+html[data-theme="hud"] .record-prose::before {
+  width: 1px;
+  background: repeating-linear-gradient(180deg, rgba(255, 107, 0, 0.7) 0 2px, transparent 2px 8px);
+  animation: hud-data-dash 2.4s linear infinite;
+}
+
+html[data-theme="hud"] .display-dialog,
+html[data-theme="hud"] .drawer {
+  background-color: var(--hud-panel);
+  backdrop-filter: blur(12px) saturate(120%);
+  box-shadow: var(--shadow-2);
+}
+
+@keyframes hud-radar-spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes hud-data-dash {
+  from { background-position: 0 0; }
+  to { background-position: 0 16px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-theme="hud"] .hud-radar,
+  html[data-theme="hud"] .hud-book-frame,
+  html[data-theme="hud"] .record,
+  html[data-theme="hud"] .timeline-card,
+  html[data-theme="hud"] .document-card,
+  html[data-theme="hud"] .mission-card,
+  html[data-theme="hud"] .faction-card,
+  html[data-theme="hud"] .archive-card,
+  html[data-theme="hud"] .galaxy-card,
+  html[data-theme="hud"] .data-card,
+  html[data-theme="hud"] .stack-card,
+  html[data-theme="hud"] .record::after,
+  html[data-theme="hud"] .timeline-card::after,
+  html[data-theme="hud"] .document-card::after,
+  html[data-theme="hud"] .mission-card::after,
+  html[data-theme="hud"] .faction-card::after,
+  html[data-theme="hud"] .archive-card::after,
+  html[data-theme="hud"] .galaxy-card::after,
+  html[data-theme="hud"] .stack-card::after,
+  html[data-theme="hud"] .record-prose::before {
+    animation: none;
+  }
+}
+
+@media (max-width: 760px) {
+  html[data-theme="hud"] .hud-radar {
+    top: 82px;
+    right: 8px;
+    width: 180px;
+    opacity: 0.1;
+  }
+
+  html[data-theme="hud"] .hud-book-frame {
+    display: none;
+  }
+
+  html[data-theme="hud"] .archive-strap {
+    display: none;
+  }
+
+  html[data-theme="hud"] .record:hover,
+  html[data-theme="hud"] .timeline-card:hover,
+  html[data-theme="hud"] .document-card:hover,
+  html[data-theme="hud"] .mission-card:hover,
+  html[data-theme="hud"] .faction-card:hover,
+  html[data-theme="hud"] .archive-card:hover,
+  html[data-theme="hud"] .galaxy-card:hover,
+  html[data-theme="hud"] .data-card:hover {
+    transform: none;
+  }
+
+  html[data-theme="hud"] .stack-card:hover,
+  html[data-theme="hud"] .stack-card:focus-within {
+    transform: perspective(1000px) translate(var(--tx, 0), var(--ty, 0)) rotate(var(--rot, 0deg));
+  }
+}
+
+/* ==========================================================================
+   3D ARMOR PASS
+   真实透视空间、Z 轴分层、鼠标倾斜、选中前冲、六边形点击波纹。
+   只在 :root[data-theme="hud"] 作用域内生效。
+   ========================================================================== */
+
+html[data-theme="hud"] .hud-grid3d {
+  position: fixed;
+  left: -36%;
+  right: -36%;
+  bottom: -24%;
+  z-index: 0;
+  height: 92vh;
+  pointer-events: none;
+  opacity: 0.32;
+  background-image:
+    linear-gradient(rgba(255, 107, 0, 0.15) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(168, 189, 196, 0.11) 1px, transparent 1px);
+  background-size: 42px 42px, 42px 42px;
+  transform: perspective(680px) rotateX(60deg);
+  transform-origin: 50% 100%;
+  animation: hud-grid-scroll 7.5s linear infinite;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 24%, #000 72%, transparent 100%);
+  mask-image: linear-gradient(180deg, transparent 0%, #000 24%, #000 72%, transparent 100%);
+}
+
+html[data-theme="hud"] .hud-grid3d::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255, 107, 0, 0.08), transparent);
+  transform: skewX(-18deg);
+}
+
+html[data-theme="hud"] .book,
+html[data-theme="hud"] .page,
+html[data-theme="hud"] .deck,
+html[data-theme="hud"] .archive-grid,
+html[data-theme="hud"] .term-list,
+html[data-theme="hud"] .term-group,
+html[data-theme="hud"] .interviewer-archive,
+html[data-theme="hud"] .archive-purpose,
+html[data-theme="hud"] .relationship-graph {
+  perspective: 1200px;
+  perspective-origin: 50% 50%;
+  transform-style: preserve-3d;
+}
+
+html[data-theme="hud"] .record,
+html[data-theme="hud"] .timeline-card,
+html[data-theme="hud"] .document-card,
+html[data-theme="hud"] .mission-card,
+html[data-theme="hud"] .faction-card,
+html[data-theme="hud"] .archive-card,
+html[data-theme="hud"] .galaxy-card,
+html[data-theme="hud"] .data-card,
+html[data-theme="hud"] .stack-card,
+html[data-theme="hud"] .hero-seal-card,
+html[data-theme="hud"] .term-entry,
+html[data-theme="hud"] .interviewer-bag,
+html[data-theme="hud"] .archive-purpose,
+html[data-theme="hud"] .relationship-type-panel {
+  --hud-tilt-x: 0deg;
+  --hud-tilt-y: 0deg;
+  transform-style: preserve-3d;
+  will-change: transform, box-shadow;
+}
+
+html[data-theme="hud"] .record,
+html[data-theme="hud"] .timeline-card,
+html[data-theme="hud"] .document-card,
+html[data-theme="hud"] .mission-card,
+html[data-theme="hud"] .faction-card,
+html[data-theme="hud"] .archive-card,
+html[data-theme="hud"] .galaxy-card,
+html[data-theme="hud"] .data-card,
+html[data-theme="hud"] .hero-seal-card,
+html[data-theme="hud"] .relationship-type-panel {
+  transform: rotateX(calc(2deg + var(--hud-tilt-x))) rotateY(calc(-2deg + var(--hud-tilt-y))) translateZ(0);
+}
+
+html[data-theme="hud"] .stack-card {
+  transform: translate(var(--tx, 0), var(--ty, 0)) rotate(var(--rot, 0deg)) rotateX(calc(2deg + var(--hud-tilt-x))) rotateY(calc(-2deg + var(--hud-tilt-y))) translateZ(0);
+}
+
+html[data-theme="hud"] .record:hover,
+html[data-theme="hud"] .timeline-card:hover,
+html[data-theme="hud"] .document-card:hover,
+html[data-theme="hud"] .mission-card:hover,
+html[data-theme="hud"] .faction-card:hover,
+html[data-theme="hud"] .archive-card:hover,
+html[data-theme="hud"] .galaxy-card:hover,
+html[data-theme="hud"] .data-card:hover,
+html[data-theme="hud"] .hero-seal-card:hover,
+html[data-theme="hud"] .relationship-type-panel:hover {
+  transform: rotateX(calc(2deg + var(--hud-tilt-x))) rotateY(calc(-2deg + var(--hud-tilt-y))) translateZ(28px) translateY(-5px);
+}
+
+html[data-theme="hud"] .stack-card:hover,
+html[data-theme="hud"] .stack-card:focus-within {
+  transform: translate(var(--tx, 0), calc(var(--ty, 0px) - 5px)) rotate(var(--rot, 0deg)) rotateX(calc(2deg + var(--hud-tilt-x))) rotateY(calc(-2deg + var(--hud-tilt-y))) translateZ(28px);
+}
+
+html[data-theme="hud"] .record::before,
+html[data-theme="hud"] .timeline-card::before,
+html[data-theme="hud"] .document-card::before,
+html[data-theme="hud"] .mission-card::before,
+html[data-theme="hud"] .faction-card::before,
+html[data-theme="hud"] .archive-card::before,
+html[data-theme="hud"] .galaxy-card::before,
+html[data-theme="hud"] .data-card::before,
+html[data-theme="hud"] .stack-card::before {
+  transform: translateZ(22px);
+}
+
+html[data-theme="hud"] .record::after,
+html[data-theme="hud"] .timeline-card::after,
+html[data-theme="hud"] .document-card::after,
+html[data-theme="hud"] .mission-card::after,
+html[data-theme="hud"] .faction-card::after,
+html[data-theme="hud"] .archive-card::after,
+html[data-theme="hud"] .galaxy-card::after,
+html[data-theme="hud"] .stack-card::after {
+  transform: translateZ(36px);
+}
+
+html[data-theme="hud"] .record > h2,
+html[data-theme="hud"] .record > h3,
+html[data-theme="hud"] .timeline-card h3,
+html[data-theme="hud"] .document-card h3,
+html[data-theme="hud"] .mission-card h3,
+html[data-theme="hud"] .archive-card-name,
+html[data-theme="hud"] .galaxy-card-title,
+html[data-theme="hud"] .card-name,
+html[data-theme="hud"] .term-entry-head,
+html[data-theme="hud"] .interviewer-title,
+html[data-theme="hud"] .archive-purpose-title {
+  transform: translateZ(30px);
+}
+
+html[data-theme="hud"] .wax-seal,
+html[data-theme="hud"] .mini-seal,
+html[data-theme="hud"] .card-open,
+html[data-theme="hud"] .card-arrow,
+html[data-theme="hud"] .map-pin,
+html[data-theme="hud"] .document-type-chip {
+  transform: translateZ(45px);
+}
+
+html[data-theme="hud"] .interviewer-bag,
+html[data-theme="hud"] .archive-purpose {
+  position: relative;
+  background-color: var(--hud-panel);
+  background-image:
+    radial-gradient(circle at 100% 0%, rgba(255, 107, 0, 0.11), transparent 34%),
+    linear-gradient(115deg, rgba(255, 107, 0, 0.035), transparent 36%),
+    var(--hud-noise);
+  border: 1px solid rgba(168, 189, 196, 0.22);
+  clip-path: var(--hud-cut-md);
+  box-shadow: var(--shadow-2);
+  backdrop-filter: blur(12px) saturate(120%);
+  transform-style: preserve-3d;
+  transform: rotateX(calc(2deg + var(--hud-tilt-x))) rotateY(calc(-2deg + var(--hud-tilt-y)));
+}
+
+html[data-theme="hud"] .interviewer-bag::before,
+html[data-theme="hud"] .archive-purpose::before {
+  content: '';
+  position: absolute;
+  inset: 12px;
+  z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(135deg, rgba(255, 107, 0, 0.08), transparent 50%);
+  border: 1px solid rgba(255, 107, 0, 0.35);
+  clip-path: polygon(0 12px, 12px 0, calc(100% - 28px) 0, 100% 28px, 100% 100%, 20px 100%, 0 calc(100% - 20px));
+  transform: translateZ(24px) rotate(-0.7deg);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.4);
+}
+
+html[data-theme="hud"] .interviewer-bag::after,
+html[data-theme="hud"] .archive-purpose::after {
+  content: 'SEC.SHIELD // 02   [LOCKED]';
+  position: absolute;
+  top: 20px;
+  right: 24px;
+  z-index: 3;
+  color: rgba(255, 107, 0, 0.72);
+  font-family: var(--font-ui);
+  font-size: 0.44rem;
+  letter-spacing: 0.12em;
+  transform: translateZ(38px) rotate(0.8deg);
+  pointer-events: none;
+}
+
+html[data-theme="hud"] .interviewer-bag:hover,
+html[data-theme="hud"] .archive-purpose:hover {
+  transform: rotateX(calc(2deg + var(--hud-tilt-x))) rotateY(calc(-2deg + var(--hud-tilt-y))) translateZ(26px) translateY(-4px);
+  box-shadow:
+    inset 0 0 0 2px var(--color-bg),
+    inset 0 0 0 3px rgba(255, 107, 0, 0.15),
+    var(--shadow-2);
+}
+
+html[data-theme="hud"] .term-entry,
+html[data-theme="hud"] .archive-card {
+  position: relative;
+  transform: translateZ(15px);
+  transform-style: preserve-3d;
+  clip-path: polygon(0 10px, 10px 0, calc(100% - 16px) 0, 100% 16px, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%);
+  background-image:
+    radial-gradient(circle at 100% 0%, rgba(255, 107, 0, 0.08), transparent 42%),
+    var(--hud-noise);
+  transition: transform 0.32s var(--ease), box-shadow 0.32s, border-color 0.2s;
+}
+
+html[data-theme="hud"] .term-entry:hover,
+html[data-theme="hud"] .archive-card:hover {
+  transform: translateZ(40px) scale(1.05);
+  border-color: var(--hud-orange);
+  box-shadow: 0 18px 36px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 107, 0, 0.5);
+  animation: hud-term-border 0.8s linear infinite;
+}
+
+html[data-theme="hud"] .record.is-hud-selected,
+html[data-theme="hud"] .timeline-card.is-hud-selected,
+html[data-theme="hud"] .document-card.is-hud-selected,
+html[data-theme="hud"] .mission-card.is-hud-selected,
+html[data-theme="hud"] .faction-card.is-hud-selected,
+html[data-theme="hud"] .archive-card.is-hud-selected,
+html[data-theme="hud"] .galaxy-card.is-hud-selected,
+html[data-theme="hud"] .stack-card.is-hud-selected,
+html[data-theme="hud"] .term-entry.is-hud-selected {
+  z-index: 20;
+  transform: translateZ(100px) scale(1.06) rotateX(-2deg) rotateY(4deg);
+  border-color: var(--hud-orange);
+  box-shadow:
+    0 0 0 1px rgba(255, 107, 0, 0.8),
+    0 34px 80px rgba(0, 0, 0, 0.72),
+    0 80px 140px rgba(0, 0, 0, 0.46);
+}
+
+html[data-theme="hud"] .hud-dimmed {
+  opacity: 0.36;
+  filter: brightness(0.55) saturate(0.6);
+  transform: translateZ(-28px) scale(0.97);
+  transition: opacity 0.28s, filter 0.28s, transform 0.28s;
+}
+
+html[data-theme="hud"] .hud-scan {
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  top: 8px;
+  z-index: 8;
+  height: 1px;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(90deg, transparent, rgba(255, 107, 0, 0.92), transparent);
+  box-shadow: 0 0 9px rgba(255, 107, 0, 0.5);
+  transform: translateZ(50px);
+}
+
+html[data-theme="hud"] .record:hover .hud-scan,
+html[data-theme="hud"] .timeline-card:hover .hud-scan,
+html[data-theme="hud"] .document-card:hover .hud-scan,
+html[data-theme="hud"] .mission-card:hover .hud-scan,
+html[data-theme="hud"] .faction-card:hover .hud-scan,
+html[data-theme="hud"] .archive-card:hover .hud-scan,
+html[data-theme="hud"] .galaxy-card:hover .hud-scan,
+html[data-theme="hud"] .stack-card:hover .hud-scan,
+html[data-theme="hud"] .interviewer-bag:hover .hud-scan,
+html[data-theme="hud"] .archive-purpose:hover .hud-scan,
+html[data-theme="hud"] .term-entry:hover .hud-scan {
+  animation: hud-scan 0.85s ease-out 1;
+}
+
+html[data-theme="hud"] .hud-corner-cluster {
+  position: absolute;
+  inset: 0;
+  z-index: 9;
+  pointer-events: none;
+  transform-style: preserve-3d;
+}
+
+html[data-theme="hud"] .hud-corner-cluster i {
+  position: absolute;
+  display: block;
+  width: 7px;
+  height: 7px;
+  border: 1px solid rgba(255, 107, 0, 0.62);
+  background: rgba(255, 107, 0, 0.06);
+  transform: translateZ(50px);
+  animation: hud-float 4.8s ease-in-out infinite;
+}
+
+html[data-theme="hud"] .hud-corner-cluster i::before,
+html[data-theme="hud"] .hud-corner-cluster i::after {
+  content: '';
+  position: absolute;
+  background: rgba(168, 189, 196, 0.55);
+}
+
+html[data-theme="hud"] .hud-corner-cluster i::before {
+  left: 50%;
+  top: -4px;
+  width: 1px;
+  height: 13px;
+  transform: translateX(-50%);
+}
+
+html[data-theme="hud"] .hud-corner-cluster i::after {
+  top: 50%;
+  left: -4px;
+  width: 13px;
+  height: 1px;
+  transform: translateY(-50%);
+}
+
+html[data-theme="hud"] .hud-corner-cluster .c1 { top: 8px; left: 8px; animation-delay: -0.4s; }
+html[data-theme="hud"] .hud-corner-cluster .c2 { top: 8px; right: 8px; animation-delay: -1.7s; }
+html[data-theme="hud"] .hud-corner-cluster .c3 { bottom: 8px; left: 8px; animation-delay: -3.1s; }
+html[data-theme="hud"] .hud-corner-cluster .c4 { bottom: 8px; right: 8px; animation-delay: -2.2s; }
+
+html[data-theme="hud"] .record:hover .detail-heading,
+html[data-theme="hud"] .archive-card:hover .archive-card-name,
+html[data-theme="hud"] .term-entry:hover .term-entry-head b {
+  text-shadow: 1px 0 rgba(255, 107, 0, 0.42), -1px 0 rgba(168, 189, 196, 0.24);
+  animation: hud-title-glitch 0.32s steps(2) 1;
+}
+
+html[data-theme="hud"] .hud-ripple {
+  position: fixed;
+  z-index: 9999;
+  width: 26px;
+  height: 26px;
+  margin-left: -13px;
+  margin-top: -13px;
+  pointer-events: none;
+  border: 1px solid rgba(255, 107, 0, 0.9);
+  clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
+  box-shadow: 0 0 12px rgba(255, 107, 0, 0.4);
+  animation: hud-ripple 0.7s ease-out forwards;
+}
+
+@keyframes hud-grid-scroll {
+  from { background-position: 0 0, 0 0; }
+  to { background-position: 0 42px, 42px 0; }
+}
+
+@keyframes hud-float {
+  0%, 100% { translate: 0 0; opacity: 0.6; }
+  50% { translate: 0 -5px; opacity: 1; }
+}
+
+@keyframes hud-scan {
+  0% { opacity: 0; top: 8px; }
+  12% { opacity: 1; }
+  88% { opacity: 1; }
+  100% { opacity: 0; top: calc(100% - 8px); }
+}
+
+@keyframes hud-term-border {
+  0%, 100% { border-color: rgba(255, 107, 0, 0.55); }
+  50% { border-color: rgba(255, 107, 0, 1); }
+}
+
+@keyframes hud-title-glitch {
+  0%, 100% { translate: 0 0; }
+  33% { translate: 1px 0; }
+  66% { translate: -1px 0; }
+}
+
+@keyframes hud-ripple {
+  0% { transform: perspective(600px) rotateX(56deg) scale(0.35); opacity: 0.95; }
+  100% { transform: perspective(600px) rotateX(56deg) scale(4.2); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-theme="hud"] .hud-grid3d,
+  html[data-theme="hud"] .hud-corner-cluster i,
+  html[data-theme="hud"] .hud-scan,
+  html[data-theme="hud"] .hud-ripple,
+  html[data-theme="hud"] .record,
+  html[data-theme="hud"] .timeline-card,
+  html[data-theme="hud"] .document-card,
+  html[data-theme="hud"] .mission-card,
+  html[data-theme="hud"] .faction-card,
+  html[data-theme="hud"] .archive-card,
+  html[data-theme="hud"] .galaxy-card,
+  html[data-theme="hud"] .data-card,
+  html[data-theme="hud"] .stack-card,
+  html[data-theme="hud"] .term-entry {
+    animation: none;
+  }
+
+  html[data-theme="hud"] .record,
+  html[data-theme="hud"] .timeline-card,
+  html[data-theme="hud"] .document-card,
+  html[data-theme="hud"] .mission-card,
+  html[data-theme="hud"] .faction-card,
+  html[data-theme="hud"] .archive-card,
+  html[data-theme="hud"] .galaxy-card,
+  html[data-theme="hud"] .data-card,
+  html[data-theme="hud"] .hero-seal-card,
+  html[data-theme="hud"] .term-entry,
+  html[data-theme="hud"] .interviewer-bag,
+  html[data-theme="hud"] .archive-purpose {
+    transform: none;
+  }
+
+  html[data-theme="hud"] .stack-card {
+    transform: translate(var(--tx, 0), var(--ty, 0)) rotate(var(--rot, 0deg));
+  }
+
+  html[data-theme="hud"] .hud-grid3d {
+    transform: perspective(680px) rotateX(60deg);
+  }
+}
+
+@media (max-width: 760px) {
+  html[data-theme="hud"] .hud-grid3d {
+    opacity: 0.18;
+    height: 70vh;
+  }
+
+  html[data-theme="hud"] .record,
+  html[data-theme="hud"] .timeline-card,
+  html[data-theme="hud"] .document-card,
+  html[data-theme="hud"] .mission-card,
+  html[data-theme="hud"] .faction-card,
+  html[data-theme="hud"] .archive-card,
+  html[data-theme="hud"] .galaxy-card,
+  html[data-theme="hud"] .data-card,
+  html[data-theme="hud"] .hero-seal-card,
+  html[data-theme="hud"] .term-entry {
+    transform: none;
+  }
+
+  html[data-theme="hud"] .stack-card {
+    transform: translate(var(--tx, 0), var(--ty, 0)) rotate(var(--rot, 0deg));
+  }
+
+  html[data-theme="hud"] .interviewer-bag,
+  html[data-theme="hud"] .archive-purpose,
+  html[data-theme="hud"] .term-entry,
+  html[data-theme="hud"] .interviewer-bag:hover,
+  html[data-theme="hud"] .archive-purpose:hover,
+  html[data-theme="hud"] .term-entry:hover {
+    transform: none;
+  }
+
+  html[data-theme="hud"] .interviewer-bag::before,
+  html[data-theme="hud"] .archive-purpose::before,
+  html[data-theme="hud"] .interviewer-bag::after,
+  html[data-theme="hud"] .archive-purpose::after {
+    transform: none;
+  }
+
+  html[data-theme="hud"] .hud-corner-cluster i:nth-child(n + 3) {
+    display: none;
+  }
+
+  html[data-theme="hud"] .hud-corner-cluster i {
+    transform: none;
+  }
+}
+
+/* ==========================================================================
+   LIVE TERMINAL PASS
+   全站背景、时间线探针、地域全息展开、关系网、条目解锁与全局锁定括号。
+   ========================================================================== */
+
+html[data-theme="hud"] .hud-grid3d {
+  --hud-grid-x: 0px;
+  --hud-grid-y: 0px;
+  transform: translate3d(var(--hud-grid-x), var(--hud-grid-y), 0) perspective(680px) rotateX(70deg);
+  transition: transform 0.35s ease-out;
+}
+
+html[data-theme="hud"] .hud-scan-dish {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  z-index: 0;
+  width: 180vmax;
+  height: 180vmax;
+  margin: -90vmax 0 0 -90vmax;
+  pointer-events: none;
+  border-radius: 50%;
+  opacity: 0.055;
+  background: conic-gradient(from 0deg, transparent 0 326deg, rgba(255, 107, 0, 0.5) 344deg, rgba(255, 107, 0, 0.75) 350deg, transparent 360deg);
+  filter: blur(0.5px);
+  mix-blend-mode: screen;
+  animation: hud-dish-spin 30s linear infinite;
+}
+
+html[data-theme="hud"] .hud-scan-dish::after {
+  content: '';
+  position: absolute;
+  inset: 10%;
+  border: 1px solid rgba(168, 189, 196, 0.08);
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, transparent 0 34%, rgba(168, 189, 196, 0.04) 34.2% 34.5%, transparent 34.7% 54%, rgba(168, 189, 196, 0.035) 54.2% 54.5%, transparent 54.7% 74%, rgba(168, 189, 196, 0.03) 74.2% 74.5%, transparent 74.7%);
+}
+
+html[data-theme="hud"] .hud-lock {
+  position: fixed;
+  z-index: 9998;
+  pointer-events: none;
+  opacity: 0;
+  transform: scale(0.97);
+  transition: opacity 0.12s ease-out, transform 0.12s ease-out;
+}
+
+html[data-theme="hud"] .hud-lock.is-visible {
+  opacity: 1;
+  transform: scale(1);
+}
+
+html[data-theme="hud"] .hud-lock i {
+  position: absolute;
+  width: 13px;
+  height: 13px;
+  border-color: rgba(255, 107, 0, 0.9);
+  border-style: solid;
+}
+
+html[data-theme="hud"] .hud-lock .hud-lock-c1 { top: -4px; left: -4px; border-width: 1px 0 0 1px; }
+html[data-theme="hud"] .hud-lock .hud-lock-c2 { top: -4px; right: -4px; border-width: 1px 1px 0 0; }
+html[data-theme="hud"] .hud-lock .hud-lock-c3 { bottom: -4px; left: -4px; border-width: 0 0 1px 1px; }
+html[data-theme="hud"] .hud-lock .hud-lock-c4 { bottom: -4px; right: -4px; border-width: 0 1px 1px 0; }
+
+html[data-theme="hud"] .hud-lock::before,
+html[data-theme="hud"] .hud-lock::after {
+  content: '';
+  position: absolute;
+  opacity: 0.28;
+  background: repeating-linear-gradient(90deg, rgba(255, 107, 0, 0.8) 0 2px, transparent 2px 7px);
+}
+
+html[data-theme="hud"] .hud-lock::before {
+  left: 16px;
+  right: 16px;
+  top: -4px;
+  height: 1px;
+}
+
+html[data-theme="hud"] .hud-lock::after {
+  left: 16px;
+  right: 16px;
+  bottom: -4px;
+  height: 1px;
+}
+
+html[data-theme="hud"] .hud-lock-label {
+  position: absolute;
+  left: 0;
+  top: -17px;
+  color: rgba(255, 107, 0, 0.92);
+  font-family: var(--font-ui);
+  font-size: 0.46rem;
+  letter-spacing: 0.1em;
+  white-space: nowrap;
+  text-shadow: 0 0 8px rgba(0, 0, 0, 0.8);
+}
+
+html[data-theme="hud"] .hud-data-burst {
+  position: fixed;
+  z-index: 9998;
+  width: 38px;
+  height: 38px;
+  margin: -19px 0 0 -19px;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(255, 107, 0, 0.75) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 107, 0, 0.75) 1px, transparent 1px);
+  background-size: 8px 8px;
+  clip-path: polygon(15% 0, 85% 0, 100% 50%, 85% 100%, 15% 100%, 0 50%);
+  animation: hud-burst-grid 0.8s ease-out forwards;
+}
+
+html[data-theme="hud"] .hud-warning-tag {
+  position: absolute;
+  top: 8px;
+  left: 10px;
+  z-index: 7;
+  color: rgba(255, 107, 0, 0.72);
+  font-family: var(--font-ui);
+  font-size: 0.44rem;
+  letter-spacing: 0.08em;
+  pointer-events: none;
+  transform: translateZ(55px);
+  animation: hud-warning-blink 3.2s steps(2, start) infinite;
+}
+
+html[data-theme="hud"] .term-entry {
+  overflow: visible;
+}
+
+html[data-theme="hud"] .term-entry::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  background: linear-gradient(125deg, rgba(255, 107, 0, 0.12), rgba(10, 14, 18, 0.36) 55%, transparent);
+  border: 1px solid rgba(168, 189, 196, 0.12);
+  clip-path: polygon(0 8px, 8px 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 0 100%);
+  transform: translateZ(25px);
+  transition: transform 0.3s var(--ease), opacity 0.3s;
+}
+
+html[data-theme="hud"] .term-entry:hover::before {
+  transform: translateZ(38px) translateY(-7px);
+  opacity: 0.18;
+}
+
+html[data-theme="hud"] .term-entry:hover .term-definition,
+html[data-theme="hud"] .term-entry:hover .term-entry-head h4 {
+  color: var(--color-text);
+  text-shadow: 0 0 10px rgba(255, 107, 0, 0.18);
+}
+
+html[data-theme="hud"] .chrono-rows {
+  position: relative;
+}
+
+html[data-theme="hud"] .chrono-rows::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  transform: translateX(-50%);
+  background: linear-gradient(180deg, transparent, rgba(255, 107, 0, 0.32) 12%, rgba(168, 189, 196, 0.18) 50%, rgba(255, 107, 0, 0.28) 88%, transparent);
+  box-shadow: 0 0 10px rgba(255, 107, 0, 0.2);
+  animation: hud-timeline-glow 3.2s ease-in-out infinite;
+}
+
+html[data-theme="hud"] .chrono-row.is-hud-current .chrono-node {
+  background: var(--hud-orange);
+  box-shadow: 0 0 0 3px #090b0e, 0 0 0 4px rgba(255, 107, 0, 0.8), 0 0 18px rgba(255, 107, 0, 0.5);
+  transform: scale(1.18);
+}
+
+html[data-theme="hud"] .chrono-row.is-hud-current .chrono-card {
+  border-color: rgba(255, 107, 0, 0.78);
+  box-shadow:
+    inset 0 0 0 2px var(--color-bg),
+    inset 0 0 0 3px rgba(255, 107, 0, 0.2),
+    0 20px 40px rgba(0, 0, 0, 0.55);
+}
+
+html[data-theme="hud"] .geo-tree,
+html[data-theme="hud"] .geo-galaxy,
+html[data-theme="hud"] .geo-planet {
+  perspective: 1200px;
+  transform-style: preserve-3d;
+}
+
+html[data-theme="hud"] .geo-galaxy-summary,
+html[data-theme="hud"] .geo-planet-summary {
+  transform: translateZ(18px);
+  transform-style: preserve-3d;
+  border-bottom: 1px solid rgba(168, 189, 196, 0.14);
+  transition: background 0.2s, border-color 0.2s;
+}
+
+html[data-theme="hud"] .geo-galaxy-summary:hover,
+html[data-theme="hud"] .geo-planet-summary:hover {
+  background: rgba(255, 107, 0, 0.055);
+  border-color: rgba(255, 107, 0, 0.34);
+}
+
+html[data-theme="hud"] .geo-galaxy[open] > .geo-galaxy-body,
+html[data-theme="hud"] .geo-planet[open] > .geo-planet-body {
+  transform-origin: 50% 0;
+  animation: hud-holo-expand 0.45s cubic-bezier(0.22, 0.68, 0.24, 1) both;
+}
+
+html[data-theme="hud"] .geo-galaxy-body,
+html[data-theme="hud"] .geo-planet-body {
+  position: relative;
+  border-left: 1px dashed rgba(255, 107, 0, 0.22);
+  background: linear-gradient(90deg, rgba(255, 107, 0, 0.035), transparent 42%);
+}
+
+html[data-theme="hud"] .geo-planet-body::before,
+html[data-theme="hud"] .geo-location::before {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  background: repeating-linear-gradient(180deg, rgba(255, 107, 0, 0.48) 0 2px, transparent 2px 7px);
+}
+
+html[data-theme="hud"] .geo-planet-body::before {
+  left: 7px;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  animation: hud-data-dash 2.2s linear infinite;
+}
+
+html[data-theme="hud"] .geo-location {
+  position: relative;
+  overflow: hidden;
+  transform-style: preserve-3d;
+  transform: translateZ(10px);
+  transition: transform 0.25s, border-color 0.2s, background 0.2s;
+}
+
+html[data-theme="hud"] .geo-location:hover {
+  transform: translateZ(26px);
+  border-color: rgba(255, 107, 0, 0.48);
+  background: rgba(255, 107, 0, 0.055);
+}
+
+html[data-theme="hud"] .geo-location::before {
+  left: 10px;
+  top: 50%;
+  width: 18px;
+  height: 1px;
+  background: repeating-linear-gradient(90deg, rgba(255, 107, 0, 0.5) 0 2px, transparent 2px 6px);
+}
+
+html[data-theme="hud"] .geo-location::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 46px;
+  height: 46px;
+  margin: -23px 0 0 -23px;
+  pointer-events: none;
+  opacity: 0;
+  border: 1px solid rgba(255, 107, 0, 0.52);
+  border-radius: 50%;
+  background:
+    linear-gradient(90deg, transparent 49%, rgba(255, 107, 0, 0.4) 49.5% 50.5%, transparent 51%),
+    linear-gradient(0deg, transparent 49%, rgba(255, 107, 0, 0.4) 49.5% 50.5%, transparent 51%);
+  transition: opacity 0.2s;
+}
+
+html[data-theme="hud"] .geo-location:hover::after {
+  opacity: 1;
+  animation: hud-reticle-spin 5s linear infinite;
+}
+
+html[data-theme="hud"] .relationship-graph {
+  position: relative;
+  background-image:
+    radial-gradient(circle at 50% 50%, rgba(255, 107, 0, 0.06), transparent 42%),
+    linear-gradient(rgba(168, 189, 196, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(168, 189, 196, 0.05) 1px, transparent 1px);
+  background-size: auto, 32px 32px, 32px 32px;
+  transform-style: preserve-3d;
+}
+
+html[data-theme="hud"] .graph-node {
+  transition: opacity 0.25s, filter 0.25s;
+}
+
+html[data-theme="hud"] .graph-node-disc {
+  transition: transform 0.3s var(--ease), box-shadow 0.3s, border-color 0.2s;
+}
+
+html[data-theme="hud"] .graph-node.is-hud-focus .graph-node-disc {
+  border-color: var(--hud-orange);
+  box-shadow: 0 0 0 2px rgba(255, 107, 0, 0.18), 0 0 24px rgba(255, 107, 0, 0.35);
+  transform: translateZ(30px) scale(1.08);
+}
+
+html[data-theme="hud"] .relationship-graph.has-hud-focus .graph-node:not(.is-hud-focus) {
+  opacity: 0.22;
+  filter: grayscale(1) brightness(0.65);
+}
+
+html[data-theme="hud"] .relationship-edge {
+  transition: opacity 0.25s, stroke-width 0.25s, filter 0.25s;
+}
+
+html[data-theme="hud"] .relationship-graph.has-hud-focus .relationship-edge:not(.is-hud-edge-focus) {
+  opacity: 0.08;
+}
+
+html[data-theme="hud"] .relationship-edge.is-hud-edge-focus {
+  stroke: var(--hud-orange);
+  stroke-width: 2.2;
+  opacity: 1;
+  stroke-dasharray: 5 13;
+  animation: hud-edge-flow 1.2s linear infinite;
+  filter: drop-shadow(0 0 5px rgba(255, 107, 0, 0.55));
+}
+
+@keyframes hud-dish-spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes hud-timeline-glow {
+  0%, 100% { opacity: 0.42; }
+  50% { opacity: 0.95; }
+}
+
+@keyframes hud-holo-expand {
+  from { opacity: 0; transform: scaleY(0.05) translateZ(-18px); }
+  to { opacity: 1; transform: scaleY(1) translateZ(0); }
+}
+
+@keyframes hud-reticle-spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes hud-edge-flow {
+  to { stroke-dashoffset: -36; }
+}
+
+@keyframes hud-burst-grid {
+  0% { transform: scale(0.25); opacity: 0.95; }
+  100% { transform: scale(6); opacity: 0; }
+}
+
+@keyframes hud-warning-blink {
+  0%, 72% { opacity: 0.74; }
+  73%, 100% { opacity: 0.18; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-theme="hud"] .hud-scan-dish,
+  html[data-theme="hud"] .hud-data-burst,
+  html[data-theme="hud"] .hud-warning-tag,
+  html[data-theme="hud"] .chrono-rows::before,
+  html[data-theme="hud"] .geo-galaxy[open] > .geo-galaxy-body,
+  html[data-theme="hud"] .geo-planet[open] > .geo-planet-body,
+  html[data-theme="hud"] .geo-location::after,
+  html[data-theme="hud"] .relationship-edge.is-hud-edge-focus,
+  html[data-theme="hud"] .term-entry::before {
+    animation: none;
+  }
+
+  html[data-theme="hud"] .hud-scan-dish,
+  html[data-theme="hud"] .hud-lock,
+  html[data-theme="hud"] .hud-data-burst {
+    display: none;
+  }
+}
+
+@media (max-width: 760px) {
+  html[data-theme="hud"] .hud-scan-dish {
+    opacity: 0.035;
+    width: 140vmax;
+    height: 140vmax;
+    margin: -70vmax 0 0 -70vmax;
+  }
+
+  html[data-theme="hud"] .hud-lock-label {
+    display: none;
+  }
+
+  html[data-theme="hud"] .geo-location:hover {
+    transform: none;
+  }
+
+  html[data-theme="hud"] .geo-location::after {
+    width: 36px;
+    height: 36px;
+    margin: -18px 0 0 -18px;
+  }
+}
+
+/* ==========================================================================
+   CHARACTER DOSSIER PASS
+   人物详情页的装甲拼装布局、阅读导轨、四阶段解密、技能插槽和词条扫描。
+   ========================================================================== */
+
+html[data-theme="hud"] .dossier-sheet {
+  display: grid;
+  grid-template-columns: minmax(258px, 0.34fr) minmax(0, 1fr);
+  grid-auto-flow: row dense;
+  gap: 20px;
+  align-items: start;
+  padding: 24px;
+  perspective: 1200px;
+  perspective-origin: 50% 50%;
+  transform-style: preserve-3d;
+}
+
+html[data-theme="hud"] .dossier-sheet > * {
+  min-width: 0;
+}
+
+html[data-theme="hud"] .dossier-sheet > .avatar-file-mark,
+html[data-theme="hud"] .dossier-sheet > .sheet-head,
+html[data-theme="hud"] .dossier-sheet > .unlock-chapter,
+html[data-theme="hud"] .dossier-sheet > .relationship-section,
+html[data-theme="hud"] .dossier-sheet > .relation-grid,
+html[data-theme="hud"] .dossier-sheet > .sheet-foot {
+  grid-column: 1 / -1;
+}
+
+html[data-theme="hud"] .dossier-sheet > .superior-signature,
+html[data-theme="hud"] .dossier-sheet > .meta-grid,
+html[data-theme="hud"] .dossier-sheet > .character-location,
+html[data-theme="hud"] .dossier-sheet > .hobby-line,
+html[data-theme="hud"] .dossier-sheet > .quote-block,
+html[data-theme="hud"] .dossier-sheet > .painting-chapter,
+html[data-theme="hud"] .dossier-sheet > .game-chapter,
+html[data-theme="hud"] .dossier-sheet > .skills-chapter {
+  grid-column: 1;
+}
+
+html[data-theme="hud"] .dossier-sheet > .profile-layout,
+html[data-theme="hud"] .dossier-sheet > .detail-section,
+html[data-theme="hud"] .dossier-sheet > .appearance-chapter,
+html[data-theme="hud"] .dossier-sheet > .if-chapter,
+html[data-theme="hud"] .dossier-sheet > .past-chapter {
+  grid-column: 2;
+}
+
+html[data-theme="hud"] .dossier-sheet > .profile-layout {
+  grid-row: auto;
+}
+
+html[data-theme="hud"] .dossier-sheet > .superior-signature,
+html[data-theme="hud"] .dossier-sheet > .meta-grid,
+html[data-theme="hud"] .dossier-sheet > .character-location,
+html[data-theme="hud"] .dossier-sheet > .hobby-line,
+html[data-theme="hud"] .dossier-sheet > .quote-block,
+html[data-theme="hud"] .dossier-sheet > .profile-layout,
+html[data-theme="hud"] .dossier-sheet > .detail-section,
+html[data-theme="hud"] .dossier-sheet > .archive-chapter,
+html[data-theme="hud"] .dossier-sheet > .relation-grid,
+html[data-theme="hud"] .dossier-sheet > .relationship-section {
+  position: relative;
+  margin: 0;
+  padding: 16px;
+  background-color: rgba(12, 17, 22, 0.66);
+  background-image:
+    linear-gradient(135deg, rgba(255, 107, 0, 0.035), transparent 38%),
+    var(--hud-noise);
+  border: 1px solid rgba(168, 189, 196, 0.16);
+  clip-path: var(--hud-cut-sm);
+  box-shadow:
+    inset 0 0 0 1px rgba(168, 189, 196, 0.055),
+    0 14px 32px rgba(0, 0, 0, 0.38);
+  backdrop-filter: blur(10px) saturate(115%);
+  transform-style: preserve-3d;
+  transition: background-color 0.25s, border-color 0.25s, box-shadow 0.25s, transform 0.25s;
+}
+
+html[data-theme="hud"] .dossier-sheet > .is-hud-panel {
+  animation: hud-panel-in 0.58s cubic-bezier(0.22, 0.68, 0.24, 1) backwards;
+  animation-delay: calc(var(--hud-index, 0) * 0.1s);
+}
+
+html[data-theme="hud"] .dossier-sheet > .profile-layout:hover,
+html[data-theme="hud"] .dossier-sheet > .detail-section:hover,
+html[data-theme="hud"] .dossier-sheet > .appearance-chapter:hover,
+html[data-theme="hud"] .dossier-sheet > .past-chapter:hover,
+html[data-theme="hud"] .dossier-sheet > .if-chapter:hover {
+  background-color: rgba(8, 12, 16, 0.94);
+  border-color: rgba(255, 107, 0, 0.5);
+  transform: translateZ(10px);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 107, 0, 0.08),
+    0 20px 44px rgba(0, 0, 0, 0.55),
+    0 0 24px rgba(255, 107, 0, 0.08);
+}
+
+html[data-theme="hud"] .dossier-sheet .sheet-head {
+  padding: 4px 2px 8px;
+  border-color: rgba(168, 189, 196, 0.16);
+}
+
+html[data-theme="hud"] .dossier-sheet .sheet-head .sheet-name {
+  font-family: var(--font-heading);
+  letter-spacing: 0.04em;
+}
+
+html[data-theme="hud"] .dossier-sheet .detail-heading {
+  margin-top: 0;
+}
+
+html[data-theme="hud"] .dossier-sheet .profile-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 180px;
+  gap: 16px;
+}
+
+html[data-theme="hud"] .dossier-sheet .profile-main,
+html[data-theme="hud"] .dossier-sheet .story-list,
+html[data-theme="hud"] .dossier-sheet .appearance-copy,
+html[data-theme="hud"] .dossier-sheet .past-attachment {
+  position: relative;
+  padding-left: 18px;
+}
+
+html[data-theme="hud"] .dossier-sheet .dropcap > p:first-of-type::first-letter {
+  color: var(--hud-orange);
+  text-shadow: 0 0 12px rgba(255, 107, 0, 0.22);
+}
+
+html[data-theme="hud"] .dossier-sheet .highlight-red {
+  display: inline;
+  color: #050709;
+  background: var(--hud-orange);
+  padding: 0 0.22em;
+  text-decoration: none;
+  box-shadow: 0 0 0 1px rgba(255, 107, 0, 0.55);
+}
+
+html[data-theme="hud"] .hud-read-rail {
+  position: absolute;
+  left: 3px;
+  top: 8px;
+  bottom: 8px;
+  width: 1px;
+  z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(180deg, transparent, rgba(168, 189, 196, 0.22) 12%, rgba(168, 189, 196, 0.18) 88%, transparent);
+}
+
+html[data-theme="hud"] .hud-read-rail i {
+  position: absolute;
+  left: -3px;
+  top: var(--hud-read-progress, 0%);
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--hud-orange);
+  box-shadow: 0 0 9px rgba(255, 107, 0, 0.8);
+  transform: translateY(-50%);
+}
+
+html[data-theme="hud"] .dossier-sheet .story-item {
+  padding-left: 18px;
+}
+
+html[data-theme="hud"] .dossier-sheet .story-num {
+  color: var(--hud-orange);
+  font-family: var(--font-ui);
+}
+
+html[data-theme="hud"] .dossier-cover {
+  transform: perspective(1200px) rotateX(2.5deg) rotateY(-2.5deg);
+  transform-style: preserve-3d;
+  box-shadow: var(--shadow-2);
+}
+
+html[data-theme="hud"] .dossier-cover .cover-content {
+  position: relative;
+  padding: 24px 26px;
+  background: rgba(9, 13, 17, 0.66);
+  border: 1px solid rgba(255, 107, 0, 0.24);
+  clip-path: var(--hud-cut-md);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.42);
+  transform: translateZ(38px);
+}
+
+html[data-theme="hud"] .dossier-cover .cover-content::after {
+  content: 'AUTH // INSTRUCTOR [REDACTED]   SEC.04';
+  position: absolute;
+  right: 12px;
+  bottom: 8px;
+  color: rgba(255, 107, 0, 0.55);
+  font-family: var(--font-ui);
+  font-size: 0.44rem;
+  letter-spacing: 0.1em;
+}
+
+html[data-theme="hud"] .dossier-cover .dossier-name {
+  text-shadow: 0 0 20px rgba(255, 107, 0, 0.12);
+}
+
+html[data-theme="hud"] .dossier-cover .avatar-file-mark--cover,
+html[data-theme="hud"] .dossier-cover .dossier-no {
+  color: var(--hud-orange);
+}
+
+html[data-theme="hud"] .dossier-cover .dossier-title {
+  color: var(--color-text);
+}
+
+html[data-theme="hud"] .soul-painting-card {
+  position: relative;
+  transform-style: preserve-3d;
+}
+
+html[data-theme="hud"] .painting-frame {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgba(168, 189, 196, 0.24);
+  clip-path: var(--hud-cut-sm);
+  box-shadow: inset 0 0 28px rgba(255, 107, 0, 0.04), 0 16px 34px rgba(0, 0, 0, 0.48);
+  transition: box-shadow 0.25s, transform 0.3s;
+}
+
+html[data-theme="hud"] .painting-canvas {
+  position: relative;
+  overflow: hidden;
+}
+
+html[data-theme="hud"] .painting-canvas::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(180deg, transparent 0 46%, rgba(255, 107, 0, 0.7) 49%, transparent 53%);
+}
+
+html[data-theme="hud"] .soul-painting-card:hover .painting-frame {
+  box-shadow: 0 0 0 1px rgba(255, 107, 0, 0.55), 0 20px 42px rgba(0, 0, 0, 0.58), 0 0 24px rgba(255, 107, 0, 0.18);
+  transform: translateZ(18px);
+}
+
+html[data-theme="hud"] .soul-painting-card:hover .painting-canvas::after {
+  animation: hud-painting-scan 0.9s ease-out 1;
+}
+
+html[data-theme="hud"] .painting-caption {
+  transform: translateZ(22px);
+  transition: color 0.2s;
+}
+
+html[data-theme="hud"] .soul-painting-card:hover .painting-painter {
+  color: var(--hud-orange);
+}
+
+html[data-theme="hud"] .exclusive-game-card {
+  position: relative;
+  background: rgba(11, 16, 20, 0.7);
+  border: 1px solid rgba(168, 189, 196, 0.18);
+  clip-path: var(--hud-cut-sm);
+  box-shadow: inset 0 0 22px rgba(255, 107, 0, 0.04);
+}
+
+html[data-theme="hud"] .game-progress {
+  height: 13px;
+  background: rgba(3, 6, 8, 0.8);
+  border: 1px solid rgba(168, 189, 196, 0.18);
+  border-radius: 0;
+  overflow: hidden;
+}
+
+html[data-theme="hud"] .game-progress span {
+  position: relative;
+  height: 100%;
+  background:
+    repeating-linear-gradient(135deg, rgba(255, 107, 0, 0.95) 0 6px, rgba(255, 107, 0, 0.55) 6px 10px),
+    var(--hud-orange);
+  box-shadow: 0 0 12px rgba(255, 107, 0, 0.4);
+}
+
+html[data-theme="hud"] .game-progress span::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: #ffd0a8;
+  opacity: 0;
+}
+
+html[data-theme="hud"] .exclusive-game-card.is-high .game-progress span::after {
+  animation: hud-progress-end 0.8s steps(2, start) infinite;
+}
+
+html[data-theme="hud"] .game-title,
+html[data-theme="hud"] .game-designer,
+html[data-theme="hud"] .game-progress-line b {
+  font-family: var(--font-ui);
+}
+
+html[data-theme="hud"] .unlock-chapter {
+  grid-column: 1 / -1;
+}
+
+html[data-theme="hud"] .unlock-stage {
+  position: relative;
+  overflow: hidden;
+  background: rgba(9, 13, 17, 0.78);
+  border: 1px solid rgba(168, 189, 196, 0.16);
+  border-radius: 0;
+  clip-path: var(--hud-cut-sm);
+}
+
+html[data-theme="hud"] .unlock-stage.is-locked,
+html[data-theme="hud"] .unlock-stage.is-next {
+  border-color: rgba(201, 52, 52, 0.46);
+  background:
+    repeating-linear-gradient(135deg, rgba(82, 15, 17, 0.34) 0 9px, rgba(12, 12, 13, 0.55) 9px 18px),
+    rgba(9, 13, 17, 0.78);
+}
+
+html[data-theme="hud"] .unlock-stage.is-locked::after,
+html[data-theme="hud"] .unlock-stage.is-next::after {
+  content: '[ ACCESS DENIED ]';
+  position: absolute;
+  right: 10px;
+  bottom: 8px;
+  color: rgba(255, 73, 73, 0.75);
+  font-family: var(--font-ui);
+  font-size: 0.48rem;
+  letter-spacing: 0.1em;
+  pointer-events: none;
+}
+
+html[data-theme="hud"] .unlock-stage.is-unlocked {
+  border-color: rgba(94, 186, 118, 0.42);
+  box-shadow: inset 3px 0 0 rgba(94, 186, 118, 0.55);
+}
+
+html[data-theme="hud"] .unlock-stage.is-unlocked::after {
+  content: '[ DECRYPTED ]';
+  position: absolute;
+  right: 10px;
+  bottom: 8px;
+  color: rgba(112, 224, 140, 0.8);
+  font-family: var(--font-ui);
+  font-size: 0.48rem;
+  letter-spacing: 0.1em;
+  pointer-events: none;
+}
+
+html[data-theme="hud"] .unlock-stage.is-unsealing {
+  animation: hud-unseal-glitch 0.46s steps(2, end) 1;
+}
+
+html[data-theme="hud"] .unlock-stage.is-hud-decrypted .unlock-body {
+  animation: hud-decrypt-reveal 0.5s ease-out 1;
+}
+
+html[data-theme="hud"] .unlock-stage.is-hud-typing .unlock-body::after {
+  content: '_';
+  color: var(--hud-orange);
+  animation: hud-cursor 0.9s steps(2, start) infinite;
+}
+
+html[data-theme="hud"] .unlock-seal {
+  border-color: rgba(201, 52, 52, 0.42);
+  background: rgba(19, 10, 11, 0.65);
+  border-radius: 0;
+}
+
+html[data-theme="hud"] .unlock-stage.is-next .unlock-seal {
+  border-color: rgba(255, 107, 0, 0.5);
+  background: rgba(255, 107, 0, 0.06);
+}
+
+html[data-theme="hud"] .unlock-seal:hover {
+  border-color: var(--hud-orange);
+}
+
+html[data-theme="hud"] .unlock-stage-state {
+  font-family: var(--font-ui);
+  letter-spacing: 0.08em;
+}
+
+html[data-theme="hud"] .skill-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+html[data-theme="hud"] .skill-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr);
+  gap: 8px;
+  min-width: 0;
+  padding: 10px 10px 9px 8px;
+  background: rgba(10, 15, 19, 0.72);
+  border: 1px solid rgba(168, 189, 196, 0.18);
+  clip-path: polygon(0 8px, 8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%);
+  transition: transform 0.3s var(--ease), border-color 0.2s, background 0.2s;
+}
+
+html[data-theme="hud"] .skill-card::before {
+  content: '';
+  width: 16px;
+  height: 16px;
+  margin-top: 3px;
+  background: linear-gradient(135deg, rgba(255, 107, 0, 0.8), rgba(168, 189, 196, 0.18));
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+  box-shadow: 0 0 8px rgba(255, 107, 0, 0.28);
+}
+
+html[data-theme="hud"] .skill-card .skill-name,
+html[data-theme="hud"] .skill-card p {
+  grid-column: 2;
+}
+
+html[data-theme="hud"] .skill-card p {
+  max-height: 0;
+  margin: 0;
+  overflow: hidden;
+  opacity: 0;
+  transform: translateX(-6px);
+  transition: max-height 0.35s var(--ease), opacity 0.25s, transform 0.3s;
+}
+
+html[data-theme="hud"] .skill-card:hover {
+  transform: translateX(8px) translateZ(28px);
+  border-color: var(--hud-orange);
+  background: rgba(16, 21, 25, 0.94);
+  box-shadow: 0 0 0 1px rgba(255, 107, 0, 0.4), 0 14px 28px rgba(0, 0, 0, 0.42);
+  animation: hud-skill-circuit 0.7s linear infinite;
+}
+
+html[data-theme="hud"] .skill-card:hover p {
+  max-height: 8rem;
+  opacity: 1;
+  transform: translateX(0);
+}
+
+html[data-theme="hud"] .term-chip {
+  display: inline-block;
+  color: #050709;
+  background: var(--hud-orange);
+  border: 0;
+  border-radius: 0;
+  padding: 0 0.4em;
+  text-decoration: none;
+  box-shadow: 0 0 0 1px rgba(255, 107, 0, 0.55);
+}
+
+html[data-theme="hud"] .term-chip:hover {
+  color: #050709;
+  background: #ff9447;
+}
+
+html[data-theme="hud"] .term-tooltip {
+  overflow: hidden;
+  border: 1px solid rgba(255, 107, 0, 0.42);
+  border-radius: 0;
+  clip-path: var(--hud-cut-sm);
+  background: rgba(8, 12, 16, 0.97);
+  box-shadow: var(--shadow-2);
+}
+
+html[data-theme="hud"] .term-tooltip::before {
+  content: '';
+  position: absolute;
+  top: 9px;
+  right: 12px;
+  width: 22px;
+  height: 22px;
+  border: 1px solid rgba(255, 107, 0, 0.5);
+  border-radius: 50%;
+  background:
+    repeating-conic-gradient(from 0deg, rgba(255, 107, 0, 0.55) 0 8deg, transparent 8deg 26deg);
+  opacity: 0.8;
+  animation: hud-iris-scan 3.4s linear infinite;
+}
+
+html[data-theme="hud"] .term-tooltip::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255, 107, 0, 0.8), transparent);
+  animation: hud-tooltip-scan 2.4s linear infinite;
+}
+
+@keyframes hud-panel-in {
+  from { opacity: 0; translate: 0 18px; }
+  to { opacity: 1; translate: 0 0; }
+}
+
+@keyframes hud-painting-scan {
+  0% { opacity: 0; transform: translateY(-100%); }
+  15% { opacity: 1; }
+  85% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(100%); }
+}
+
+@keyframes hud-progress-end {
+  0%, 100% { opacity: 0.15; }
+  50% { opacity: 1; }
+}
+
+@keyframes hud-unseal-glitch {
+  0% { transform: translateX(0); clip-path: inset(0); }
+  18% { transform: translateX(-4px); clip-path: inset(8% 0 42% 0); }
+  36% { transform: translateX(5px); clip-path: inset(52% 0 12% 0); }
+  54% { transform: translateX(-2px); clip-path: inset(24% 0 28% 0); }
+  72% { transform: translateX(3px); clip-path: inset(0); }
+  100% { transform: translateX(0); clip-path: inset(0); }
+}
+
+@keyframes hud-decrypt-reveal {
+  from { opacity: 0; filter: blur(3px); }
+  to { opacity: 1; filter: blur(0); }
+}
+
+@keyframes hud-skill-circuit {
+  0%, 100% { box-shadow: 0 0 0 1px rgba(255, 107, 0, 0.4), 0 14px 28px rgba(0, 0, 0, 0.42); }
+  50% { box-shadow: 0 0 0 1px rgba(255, 107, 0, 0.8), 0 0 14px rgba(255, 107, 0, 0.2), 0 14px 28px rgba(0, 0, 0, 0.42); }
+}
+
+@keyframes hud-iris-scan {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes hud-tooltip-scan {
+  0% { transform: translateY(0); opacity: 0; }
+  15% { opacity: 1; }
+  100% { transform: translateY(100px); opacity: 0; }
+}
+
+@media (max-width: 900px) {
+  html[data-theme="hud"] .dossier-sheet {
+    grid-template-columns: 1fr;
+    gap: 16px;
+    padding: 12px;
+  }
+
+  html[data-theme="hud"] .dossier-sheet > .avatar-file-mark,
+  html[data-theme="hud"] .dossier-sheet > .sheet-head,
+  html[data-theme="hud"] .dossier-sheet > .superior-signature,
+  html[data-theme="hud"] .dossier-sheet > .meta-grid,
+  html[data-theme="hud"] .dossier-sheet > .character-location,
+  html[data-theme="hud"] .dossier-sheet > .hobby-line,
+  html[data-theme="hud"] .dossier-sheet > .quote-block,
+  html[data-theme="hud"] .dossier-sheet > .profile-layout,
+  html[data-theme="hud"] .dossier-sheet > .detail-section,
+  html[data-theme="hud"] .dossier-sheet > .appearance-chapter,
+  html[data-theme="hud"] .dossier-sheet > .unlock-chapter,
+  html[data-theme="hud"] .dossier-sheet > .painting-chapter,
+  html[data-theme="hud"] .dossier-sheet > .game-chapter,
+  html[data-theme="hud"] .dossier-sheet > .if-chapter,
+  html[data-theme="hud"] .dossier-sheet > .past-chapter,
+  html[data-theme="hud"] .dossier-sheet > .skills-chapter,
+  html[data-theme="hud"] .dossier-sheet > .relationship-section,
+  html[data-theme="hud"] .dossier-sheet > .relation-grid,
+  html[data-theme="hud"] .dossier-sheet > .sheet-foot {
+    grid-column: 1;
+    grid-row: auto;
+  }
+
+  html[data-theme="hud"] .dossier-sheet .profile-layout {
+    grid-template-columns: 1fr;
+  }
+
+  html[data-theme="hud"] .skill-grid {
+    grid-template-columns: 1fr;
+  }
+
+  html[data-theme="hud"] .dossier-cover .cover-content {
+    padding: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-theme="hud"] .dossier-sheet > .is-hud-panel,
+  html[data-theme="hud"] .unlock-stage.is-unsealing,
+  html[data-theme="hud"] .unlock-stage.is-hud-decrypted .unlock-body,
+  html[data-theme="hud"] .unlock-stage.is-hud-typing .unlock-body::after,
+  html[data-theme="hud"] .soul-painting-card:hover .painting-canvas::after,
+  html[data-theme="hud"] .skill-card:hover,
+  html[data-theme="hud"] .term-tooltip::before,
+  html[data-theme="hud"] .term-tooltip::after,
+  html[data-theme="hud"] .exclusive-game-card.is-high .game-progress span::after {
+    animation: none;
+  }
+}
+
+/* ==========================================================================
+   DOSSIER COLUMN PASS
+   不改档案模板节点本身；HUD 挂载时把直接子块归拢为左右两列。
+   ========================================================================== */
+
+html[data-theme="hud"] .dossier-sheet > .hud-col-left,
+html[data-theme="hud"] .dossier-sheet > .hud-col-right {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+  align-self: start;
+}
+
+html[data-theme="hud"] .dossier-sheet > .hud-col-left {
+  grid-column: 1;
+}
+
+html[data-theme="hud"] .dossier-sheet > .hud-col-right {
+  grid-column: 2;
+}
+
+html[data-theme="hud"] .dossier-sheet .hud-col-left > *,
+html[data-theme="hud"] .dossier-sheet .hud-col-right > * {
+  position: relative;
+  margin: 0;
+  padding: 16px;
+  background-color: rgba(12, 17, 22, 0.66);
+  background-image:
+    linear-gradient(135deg, rgba(255, 107, 0, 0.035), transparent 38%),
+    var(--hud-noise);
+  border: 1px solid rgba(168, 189, 196, 0.16);
+  clip-path: var(--hud-cut-sm);
+  box-shadow:
+    inset 0 0 0 1px rgba(168, 189, 196, 0.055),
+    0 14px 32px rgba(0, 0, 0, 0.38);
+  backdrop-filter: blur(10px) saturate(115%);
+  transform-style: preserve-3d;
+  transition: background-color 0.25s, border-color 0.25s, box-shadow 0.25s, transform 0.25s;
+}
+
+html[data-theme="hud"] .dossier-sheet .hud-col-left > .is-hud-panel,
+html[data-theme="hud"] .dossier-sheet .hud-col-right > .is-hud-panel {
+  animation: hud-panel-in 0.58s cubic-bezier(0.22, 0.68, 0.24, 1) backwards;
+  animation-delay: calc(var(--hud-index, 0) * 0.1s);
+}
+
+html[data-theme="hud"] .dossier-sheet .hud-col-right > .profile-layout:hover,
+html[data-theme="hud"] .dossier-sheet .hud-col-right > .detail-section:hover,
+html[data-theme="hud"] .dossier-sheet .hud-col-right > .appearance-chapter:hover,
+html[data-theme="hud"] .dossier-sheet .hud-col-right > .past-chapter:hover,
+html[data-theme="hud"] .dossier-sheet .hud-col-right > .if-chapter:hover {
+  background-color: rgba(8, 12, 16, 0.94);
+  border-color: rgba(255, 107, 0, 0.5);
+  transform: translateZ(10px);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 107, 0, 0.08),
+    0 20px 44px rgba(0, 0, 0, 0.55),
+    0 0 24px rgba(255, 107, 0, 0.08);
+}
+
+html[data-theme="hud"] .dossier-sheet .hud-col-left > .quote-block {
+  border-left: 2px solid rgba(255, 107, 0, 0.5);
+}
+
+html[data-theme="hud"] .dossier-sheet .hud-col-left .superior-signature {
+  border-color: rgba(255, 107, 0, 0.34);
+}
+
+@media (max-width: 900px) {
+  html[data-theme="hud"] .dossier-sheet {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+
+  html[data-theme="hud"] .dossier-sheet > .hud-col-left,
+  html[data-theme="hud"] .dossier-sheet > .hud-col-right {
+    grid-column: 1;
+    gap: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-theme="hud"] .dossier-sheet .hud-col-left > .is-hud-panel,
+  html[data-theme="hud"] .dossier-sheet .hud-col-right > .is-hud-panel {
+    animation: none;
+  }
+}
+
+/* ==========================================================================
+   DOSSIER READING FIX
+   画作题名改为画框下方通栏；技能槽单列展开，确保描述不被 max-height 截断。
+   ========================================================================== */
+
+html[data-theme="hud"] .soul-painting-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 14px;
+}
+
+html[data-theme="hud"] .soul-painting-card .painting-frame {
+  width: 100%;
+  min-height: 220px;
+}
+
+html[data-theme="hud"] .soul-painting-card .painting-caption {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  min-width: 0;
+  padding: 2px 0 0;
+  transform: translateZ(22px);
+}
+
+html[data-theme="hud"] .soul-painting-card .painting-title {
+  margin: 0;
+  color: var(--color-text);
+  font-family: var(--font-heading);
+  font-size: 1.08rem;
+  line-height: 1.45;
+  letter-spacing: 0.035em;
+  overflow-wrap: anywhere;
+}
+
+html[data-theme="hud"] .soul-painting-card .painting-painter,
+html[data-theme="hud"] .soul-painting-card .painting-note {
+  width: 100%;
+  margin: 0;
+  line-height: 1.65;
+}
+
+html[data-theme="hud"] .soul-painting-card .painting-painter {
+  color: var(--hud-orange);
+}
+
+html[data-theme="hud"] .hud-col-left .skill-grid,
+html[data-theme="hud"] .hud-col-right .skill-grid {
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+
+html[data-theme="hud"] .skill-card {
+  padding-bottom: 11px;
+  overflow: visible;
+}
+
+html[data-theme="hud"] .skill-card p {
+  max-height: 0;
+  overflow: hidden;
+  color: var(--color-text-2);
+  font-size: 0.72rem;
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+  transition: max-height 0.4s var(--ease), opacity 0.25s, transform 0.3s, color 0.2s;
+}
+
+html[data-theme="hud"] .skill-card:hover p,
+html[data-theme="hud"] .skill-card:focus-within p {
+  max-height: 80rem;
+  overflow: visible;
+  opacity: 1;
+  transform: translateX(0);
+  color: var(--color-text);
+}
+
+html[data-theme="hud"] .skill-card:hover,
+html[data-theme="hud"] .skill-card:focus-within {
+  transform: translateX(4px) translateZ(28px);
+}
+
+html[data-theme="hud"] .skill-card .skill-name {
+  margin-bottom: 5px;
+  color: var(--color-text);
+  font-family: var(--font-heading);
+  font-size: 0.88rem;
+  letter-spacing: 0.03em;
+}
+
+@media (max-width: 900px) {
+  html[data-theme="hud"] .soul-painting-card .painting-frame {
+    min-height: 200px;
+  }
+
+  html[data-theme="hud"] .skill-card:hover,
+  html[data-theme="hud"] .skill-card:focus-within {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-theme="hud"] .skill-card p,
+  html[data-theme="hud"] .skill-card:hover,
+  html[data-theme="hud"] .skill-card:focus-within {
+    transition: none;
+  }
+}

@@ -13,6 +13,12 @@
   const LAST_EXPORT_KEY = 'unconventional-archive-last-export-v1';
   const DISPLAY_KEY = 'unconventional-archive-display-v1';
   const FONT_KEY = 'unconventional-archive-fonts-v1';
+  const HUD_KEY = 'unconventional-archive-hud-v1';
+
+  const DEFAULT_HUD_SETTINGS = {
+    bgBrightness: 100,
+    panelOpacity: 80
+  };
 
   const DEFAULT_DISPLAY_SETTINGS = {
     fontScale: 100,
@@ -175,6 +181,7 @@
     lastExportAt: '',
     displaySettings: { ...DEFAULT_DISPLAY_SETTINGS },
     fontSettings: clone(DEFAULT_FONT_SETTINGS),
+    hudSettings: { ...DEFAULT_HUD_SETTINGS },
     localFonts: clone(DEFAULT_LOCAL_FONTS),
     initialized: false
   };
@@ -1503,6 +1510,35 @@
     }
   }
 
+  function normalizeHudSettings(raw) {
+    const source = raw && typeof raw === 'object' ? raw : {};
+    return {
+      bgBrightness: Math.round(numberInRange(source.bgBrightness, DEFAULT_HUD_SETTINGS.bgBrightness, 50, 150) / 5) * 5,
+      panelOpacity: Math.round(numberInRange(source.panelOpacity, DEFAULT_HUD_SETTINGS.panelOpacity, 0, 100))
+    };
+  }
+
+  function readHudSettings() {
+    try {
+      const raw = window.localStorage.getItem(HUD_KEY);
+      return raw ? normalizeHudSettings(JSON.parse(raw)) : { ...DEFAULT_HUD_SETTINGS };
+    } catch (_) {
+      return { ...DEFAULT_HUD_SETTINGS };
+    }
+  }
+
+  function saveHudSettings() {
+    try { window.localStorage.setItem(HUD_KEY, JSON.stringify(state.hudSettings)); } catch (_) { /* storage unavailable */ }
+  }
+
+  function applyHudSettings() {
+    if (typeof document === 'undefined') return;
+    const hud = state.hudSettings || DEFAULT_HUD_SETTINGS;
+    const root = document.documentElement;
+    root.style.setProperty('--hud-bg-brightness', String(hud.bgBrightness / 100));
+    root.style.setProperty('--hud-panel-opacity', String(hud.panelOpacity / 100));
+  }
+
   function localFontStack(font) {
     const family = sanitizeFontFamily(font && font.family);
     return family ? `'${family.replace(/'/g, '')}', 'Songti SC', 'STSong', 'SimSun', serif` : '';
@@ -1567,14 +1603,9 @@
     const own = state.fontSettings[area] && state.fontSettings[area].family;
     const globalFamily = state.fontSettings.global && state.fontSettings.global.family;
     const selected = own || (area === 'global' ? '' : globalFamily);
-    if (selected && selected !== 'default') {
-      const local = (state.localFonts || []).find((font) => font.family === selected || localFontStack(font) === selected);
-      return local ? localFontStack(local) : selected;
-    }
-    if (area === 'global') return 'var(--font-default-body)';
-    if (area === 'heading') return 'var(--font-default-display)';
-    if (area === 'ui') return 'var(--font-default-display)';
-    return 'var(--font-default-body)';
+    if (!selected || selected === 'default') return '';
+    const local = (state.localFonts || []).find((font) => font.family === selected || localFontStack(font) === selected);
+    return local ? localFontStack(local) : selected;
   }
 
   function applyDisplaySettings() {
@@ -1586,9 +1617,13 @@
     root.style.setProperty('--user-line-height', String(display.lineHeight));
     root.style.setProperty('--user-content-width', `${display.contentWidth}ch`);
     FONT_AREAS.forEach((area) => {
-      root.style.setProperty(`--font-${area}`, fontFamilyForArea(area));
+      const family = fontFamilyForArea(area);
+      if (family) root.style.setProperty(`--font-${area}`, family);
+      else root.style.removeProperty(`--font-${area}`);
     });
-    root.style.setProperty('--font-body', fontFamilyForArea('body'));
+    const bodyFamily = fontFamilyForArea('body');
+    if (bodyFamily) root.style.setProperty('--font-body', bodyFamily);
+    else root.style.removeProperty('--font-body');
   }
 
   function fontSettingsForExport() {
@@ -1640,6 +1675,41 @@
     notify('字体已恢复默认。', 'ok');
   }
 
+  function currentThemeId() {
+    return (document.documentElement.dataset.theme || 'classic').trim() || 'classic';
+  }
+
+  function themeCardsMarkup() {
+    const themes = Array.isArray(window.THEMES) ? window.THEMES : [{ id: 'classic', name: '经典档案', description: '原有欧式档案风格', preview: ['#1b1410', '#f2e6cd', '#6d1f2b'] }];
+    const active = currentThemeId();
+    return themes.map((theme) => {
+      const preview = Array.isArray(theme.preview) ? theme.preview : ['#1b1410', '#f2e6cd', '#6d1f2b'];
+      return `<button type="button" class="theme-card ${theme.id === active ? 'is-active' : ''}" data-theme-choice="${esc(theme.id)}" aria-pressed="${theme.id === active}">
+        <span class="theme-swatch" aria-hidden="true">${preview.slice(0, 3).map((color, index) => `<i style="background:${esc(color)}" class="theme-swatch-${index + 1}"></i>`).join('')}</span>
+        <span class="theme-copy"><b>${esc(theme.name || theme.id)}</b><small>${esc(theme.description || '')}</small></span>
+        <span class="theme-active-label">${theme.id === active ? 'ACTIVE' : 'SELECT'}</span>
+      </button>`;
+    }).join('');
+  }
+
+  function themeSectionMarkup() {
+    const hud = state.hudSettings || DEFAULT_HUD_SETTINGS;
+    return `<section class="display-section display-section--theme">
+      <div class="section-head"><div><p class="kicker">UI STYLE · 界面风格</p><h3 class="section-title">UI 风格</h3></div><span class="stamp-chip">${esc((window.THEMES || []).length || 1)} 个主题</span></div>
+      <div class="theme-card-list">${themeCardsMarkup()}</div>
+      <div class="hud-tuning" ${currentThemeId() === 'hud' ? '' : 'hidden'}>
+        <div class="hud-tuning-head"><span>HUD TUNING</span><span class="hud-tuning-live">LIVE</span></div>
+        <label class="display-range hud-range"><span>全局背景亮度 <b data-hud-value="bgBrightness">${hud.bgBrightness}%</b></span><input type="range" min="50" max="150" step="5" value="${hud.bgBrightness}" data-hud-setting="bgBrightness"></label>
+        <label class="display-range hud-range"><span>面板透明度 <b data-hud-value="panelOpacity">${hud.panelOpacity}%</b></span><input type="range" min="0" max="100" step="5" value="${hud.panelOpacity}" data-hud-setting="panelOpacity"></label>
+        <p class="field-hint">亮度只作用于 HUD 背景层；面板透明度作用于卡片玻璃层，文字保持终端亮度。</p>
+      </div>
+      <div class="theme-section-foot">
+        <p class="field-hint">主题只改变视觉参数，不会重置已保存的字号与分区字体。</p>
+        <button type="button" class="btn btn-ghost" data-theme-reset>恢复默认主题</button>
+      </div>
+    </section>`;
+  }
+
   function displaySettingsMarkup() {
     const display = state.displaySettings;
     const fontRows = FONT_AREAS.map((area) => {
@@ -1661,6 +1731,7 @@
         <button type="button" class="drawer-close" data-display-close aria-label="关闭阅读设置">${ICONS.close}</button>
       </header>
       <div class="display-dialog-body">
+        ${themeSectionMarkup()}
         <section class="display-section">
           <div class="section-head"><div><p class="kicker">READING COMFORT</p><h3 class="section-title">阅读舒适度</h3></div></div>
           <label class="display-range"><span>全局字号 <b data-display-value="fontScale">${display.fontScale}%</b></span><input type="range" min="80" max="140" step="5" value="${display.fontScale}" data-display-setting="fontScale"></label>
@@ -1708,9 +1779,34 @@
         openDisplaySettings();
       }
     });
-    dialog.addEventListener('click', (event) => {
+    dialog.addEventListener('click', async (event) => {
       if (event.target === dialog || event.target.closest('[data-display-close]')) {
         dialog.close();
+        return;
+      }
+      const themeChoice = event.target.closest('[data-theme-choice]');
+      if (themeChoice) {
+        event.preventDefault();
+        try {
+          await window.ThemeSystem?.applyTheme(themeChoice.dataset.themeChoice);
+          renderDisplaySettingsPanel();
+        } catch (error) {
+          console.error('[主题] 切换失败', error);
+          renderDisplaySettingsPanel();
+          notify('主题切换失败，已保留当前主题。', 'error');
+        }
+        return;
+      }
+      if (event.target.closest('[data-theme-reset]')) {
+        event.preventDefault();
+        try {
+          await window.ThemeSystem?.applyTheme('classic');
+          renderDisplaySettingsPanel();
+        } catch (error) {
+          console.error('[主题] 恢复默认失败', error);
+          renderDisplaySettingsPanel();
+          notify('恢复默认主题失败。', 'error');
+        }
         return;
       }
       if (event.target.closest('[data-fonts-reset]')) { resetFontSettings(); return; }
@@ -1719,6 +1815,16 @@
       if (importTrigger) { dialog.querySelector('[data-fonts-import]')?.click(); return; }
     });
     dialog.addEventListener('input', (event) => {
+      const hudSetting = event.target.closest('[data-hud-setting]');
+      if (hudSetting) {
+        const key = hudSetting.dataset.hudSetting;
+        state.hudSettings[key] = Number(hudSetting.value);
+        const value = dialog.querySelector(`[data-hud-value="${key}"]`);
+        if (value) value.textContent = `${Math.round(state.hudSettings[key])}%`;
+        saveHudSettings();
+        applyHudSettings();
+        return;
+      }
       const setting = event.target.closest('[data-display-setting]');
       if (setting) {
         const key = setting.dataset.displaySetting;
@@ -3778,7 +3884,7 @@
               <p class="margin-note-kicker">页边批注</p>
               <p>${esc(character.stampText || '已归档')}</p>
               <p>关联事件 ${events.length} 则<br>关联势力 ${factionRelations.length} 个</p>
-              <p class="margin-note-sign">—— 书记官</p>
+              <p class="margin-note-sign">—— 面试官</p>
             </aside>
           </div>
 
@@ -4824,7 +4930,7 @@
         const targetName = target ? target.item.name : edge.b;
         const note = edge.notes.length ? edge.notes[0] : '未写备注';
         const title = `${sourceName} — ${targetName} · ${meta.type}：${note}`;
-        edgeMarkup.push(`<path class="relationship-edge relationship-edge--${meta.className}" d="M ${from.x} ${from.y} Q ${controlX} ${controlY} ${to.x} ${to.y}" fill="none" stroke="${meta.color}" stroke-width="${meta.width}"${dash} stroke-linecap="round" vector-effect="non-scaling-stroke"><title>${esc(title)}</title></path>`);
+        edgeMarkup.push(`<path class="relationship-edge relationship-edge--${meta.className}" data-relationship-a="${esc(edge.a)}" data-relationship-b="${esc(edge.b)}" d="M ${from.x} ${from.y} Q ${controlX} ${controlY} ${to.x} ${to.y}" fill="none" stroke="${meta.color}" stroke-width="${meta.width}"${dash} stroke-linecap="round" vector-effect="non-scaling-stroke"><title>${esc(title)}</title></path>`);
       });
     });
 
@@ -4833,7 +4939,7 @@
       const accent = safeColor(character.accentColor);
       const left = (position.x / 1000) * 100;
       const top = (position.y / 640) * 100;
-      return `<a class="graph-node" href="${entityRoute('characters', character.id)}" style="left:${left.toFixed(2)}%;top:${top.toFixed(2)}%;--node-accent:${accent}" aria-label="查看人物档案：${esc(character.name)}">
+      return `<a class="graph-node" href="${entityRoute('characters', character.id)}" data-character-id="${esc(character.id)}" style="left:${left.toFixed(2)}%;top:${top.toFixed(2)}%;--node-accent:${accent}" aria-label="查看人物档案：${esc(character.name)}">
         <span class="graph-node-disc">
           <span class="graph-node-no">NO. ${esc(character.archiveNo)}</span>
           <span class="graph-node-name ${character.name.length > 5 ? 'graph-node-name--small' : ''}">${esc(character.name)}</span>
@@ -5644,6 +5750,8 @@
 
   function bindTermEvents() {
     document.addEventListener('click', (event) => {
+      const editor = document.getElementById('editorDrawer');
+      if (editor && editor.open && editor.contains(event.target)) return;
       const trigger = event.target.closest('[data-term-trigger]');
       if (trigger) {
         event.preventDefault();
@@ -5890,6 +5998,8 @@
     }
 
     document.addEventListener('click', (event) => {
+      const editor = document.getElementById('editorDrawer');
+      if (editor && editor.open && editor.contains(event.target)) return;
       const tag = event.target.closest('[data-tag]');
       if (!tag) return;
       if (tag.closest('a')) event.preventDefault();
@@ -6249,6 +6359,8 @@
     bindRelationTypeEvents();
 
     document.addEventListener('click', (event) => {
+      const editor = document.getElementById('editorDrawer');
+      if (editor && editor.open && editor.contains(event.target)) return;
       const link = event.target.closest('a[href^="#/"]');
       if (!link) return;
       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -6264,6 +6376,8 @@
     state.lastExportAt = readLastExportAt();
     state.displaySettings = readDisplaySettings();
     state.fontSettings = readFontSettings();
+    state.hudSettings = readHudSettings();
+    applyHudSettings();
     applyDisplaySettings();
     loadLocalFonts();
     state.editMode = loadEditMode();
@@ -6289,9 +6403,12 @@
     EDIT_MODE_KEY,
     DISPLAY_KEY,
     FONT_KEY,
+    HUD_KEY,
     get displaySettings() { return state.displaySettings; },
     get fontSettings() { return state.fontSettings; },
+    get hudSettings() { return state.hudSettings; },
     applyDisplaySettings,
+    applyHudSettings,
     openDisplaySettings,
     COLLECTIONS,
     COLLECTION_KEYS,
