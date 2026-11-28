@@ -1,0 +1,638 @@
+/* ==========================================================================
+   阅读舒适度 / 分区字体 / 字号体系
+   在 styles.css 的古典档案视觉之上做排版层，不改变原有配色与纹理。
+   ========================================================================== */
+
+/* 基础阅读节奏 */
+body {
+  font-family: var(--font-body);
+  font-size: 1rem;
+  line-height: var(--user-line-height);
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+.page-title,
+.section-title,
+.detail-heading,
+.card-name,
+.galaxy-detail-name,
+.planet-name,
+.location-name,
+.newspaper-name {
+  font-family: var(--font-heading) !important;
+  line-height: 1.28;
+}
+
+.page-title {
+  font-size: var(--font-size-h1);
+  line-height: 1.12;
+}
+
+.hero-title {
+  font-size: var(--font-size-h1);
+  line-height: 1.12;
+}
+
+.section-title {
+  font-size: var(--font-size-h2);
+}
+
+.detail-heading {
+  font-size: var(--font-size-h3);
+}
+
+h4,
+.card-title,
+.mission-detail-subtitle {
+  font-size: var(--font-size-lg);
+}
+
+.page-lede,
+.record-lede,
+.section-note {
+  font-size: var(--font-size-lg);
+  line-height: 1.7;
+}
+
+.prose,
+.record-prose,
+.event-detail-copy,
+.character-profile,
+.character-past,
+.story-copy,
+.story-text,
+.document-body,
+.letter-body,
+.special-prose,
+.news-prose,
+.np-block .prose,
+.mission-detail-body,
+.mission-prose {
+  font-size: 1rem;
+  line-height: var(--user-line-height);
+}
+
+p,
+li,
+dd,
+blockquote {
+  line-height: var(--user-line-height);
+}
+
+/* 长文阅读宽度 */
+.record-prose,
+.record-body > .prose,
+.profile-main .prose,
+.profile-layout .prose,
+.story-item .prose,
+.past-details .prose,
+.character-profile,
+.character-past,
+.story-copy,
+.story-text,
+.archive-prose,
+.past-attachment,
+.event-detail-copy,
+.mission-detail-body,
+.mission-prose,
+.letter-body,
+.document-body,
+.special-prose,
+.np-block .prose {
+  width: 100%;
+  max-width: var(--user-content-width);
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* 版心与卡片间距放大 */
+.page {
+  padding: clamp(1.35rem, 3.2vw, calc(var(--content-padding) * 1.35));
+  padding-left: clamp(1.6rem, 5vw, calc(var(--content-padding) * 2));
+}
+
+.page-head {
+  gap: var(--content-padding);
+  margin-bottom: calc(var(--content-padding) * 0.7);
+}
+
+.page-head-actions {
+  gap: calc(var(--content-padding) * 0.35);
+}
+
+.detail-section {
+  margin: calc(var(--content-padding) * 0.8) 0;
+}
+
+.record-body {
+  padding: clamp(1.35rem, 3.5vw, calc(var(--content-padding) * 1.1));
+}
+
+.record-foot {
+  padding: 1rem clamp(1.35rem, 3.5vw, calc(var(--content-padding) * 1.1));
+}
+
+.timeline-card,
+.document-card,
+.mission-card,
+.faction-card,
+.galaxy-card,
+.archive-card {
+  padding: clamp(1.1rem, 2.5vw, calc(var(--content-padding) * 0.72));
+}
+
+.archive-grid,
+.document-wall,
+.mission-list,
+.faction-grid {
+  gap: clamp(0.8rem, 1.8vw, calc(var(--content-padding) * 0.62));
+}
+
+/* 装饰性文字也随系统放大，但保留小号层级 */
+.kicker,
+.card-kicker,
+.doc-kicker,
+.section-note,
+.meta-grid span,
+.stamp-chip,
+.tag,
+.nav-index,
+.nav-tab,
+.field-label,
+.field-hint,
+.multi-group-title,
+.multi-copy small,
+.footer-title,
+.colophon {
+  font-size: calc(var(--font-size-sm) * 0.82);
+  line-height: 1.5;
+}
+
+.tag,
+.stamp-chip,
+.nav-tab,
+.btn,
+button,
+input,
+select,
+textarea {
+  font-size: calc(var(--font-size-sm) * 0.94);
+}
+
+/* 按钮与输入控件至少保持可读 */
+button,
+input,
+select,
+textarea,
+.btn {
+  min-height: 2.25em;
+}
+
+.page-lede,
+.record-lede {
+  max-width: var(--user-content-width);
+}
+
+.hero-lede,
+.hero-subtitle {
+  max-width: var(--user-content-width);
+}
+
+/* 正文区域：档案、编年史、报纸、文献 */
+.record--character .record-body,
+.record--character .character-profile,
+.record--character .character-past,
+.record--character .story-copy,
+.record--character .story-text,
+.profile-layout,
+.profile-main,
+.story-list,
+.story-item,
+.archive-prose,
+.past-attachment,
+.past-details,
+.archive-grid,
+.card-quote {
+  font-family: var(--font-archive) !important;
+}
+
+.timeline-page,
+.timeline-shell,
+.timeline-board,
+.timeline-list,
+.timeline-card,
+.timeline-card *,
+.timeline-summary,
+.timeline-year,
+.chrono-controls,
+.page--timeline .chrono-card,
+.page--timeline .chrono-card *,
+.page--timeline .chrono-title,
+.page--timeline .chrono-summary,
+.page--timeline .chrono-date,
+.page--timeline .chrono-year-head,
+.page--timeline .chrono-group {
+  font-family: var(--font-timeline) !important;
+}
+
+.newspaper-sheet,
+.newspaper-sheet * {
+  font-family: var(--font-newspaper) !important;
+}
+
+.newspaper-sheet .newspaper-name {
+  font-size: clamp(2.4rem, 6vw, 4rem);
+}
+
+.document-card,
+.document-card *,
+.letter-sheet,
+.letter-sheet *,
+.notice-sheet,
+.notice-sheet *,
+.diary-sheet,
+.diary-sheet *,
+.wanted-sheet,
+.wanted-sheet *,
+.special-sheet,
+.special-sheet *,
+.document-detail-toolbar,
+.document-meta-strip,
+.document-code-line {
+  font-family: var(--font-document) !important;
+}
+
+button,
+input,
+select,
+textarea,
+.btn,
+.nav-tab,
+.tag,
+.stamp-chip,
+.multi-option,
+.multi-group-title,
+.edit-actions,
+.drawer,
+.display-dialog,
+.local-notice,
+.backup-reminder,
+.save-pill {
+  font-family: var(--font-ui) !important;
+}
+
+/* 移动端：基准不小于 16px，阅读区自动收窄 */
+@media (max-width: 760px) {
+  html {
+    font-size: max(16px, calc(var(--font-size-base) * var(--user-font-scale)));
+  }
+
+  .backup-reminder {
+    flex-wrap: wrap;
+    margin-left: 0.8rem;
+    margin-right: 0.8rem;
+  }
+
+  .backup-reminder p {
+    flex: 1 1 100%;
+  }
+
+  .backup-reminder a {
+    flex: 0 1 auto;
+    max-width: 100%;
+    margin-left: 0;
+    white-space: normal;
+  }
+
+  .local-notice {
+    margin-left: 0.8rem;
+    margin-right: 0.8rem;
+  }
+
+  .page {
+    padding: 1.2rem 1rem 2.4rem;
+  }
+
+  .page-head {
+    gap: 1rem;
+    margin-bottom: 1.2rem;
+  }
+
+  .section-title {
+    font-size: 1.45em;
+  }
+
+  .page-title {
+    font-size: 1.85em;
+  }
+
+  .hero-title {
+    font-size: 1.85em;
+  }
+
+  .detail-heading {
+    font-size: 1.25em;
+  }
+
+  .record-body,
+  .record-foot {
+    padding: 1rem;
+  }
+
+  .record-prose,
+  .record-body > .prose,
+  .character-profile,
+  .character-past,
+  .story-copy,
+  .event-detail-copy,
+  .mission-detail-body,
+  .letter-body,
+  .document-body,
+  .special-prose,
+  .np-block .prose {
+    max-width: 100%;
+  }
+}
+
+/* 渲染失败的单区块提示 */
+.render-error {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin: 0.7rem 0;
+  padding: 1rem;
+  color: var(--wine-deep);
+  background: rgba(109, 31, 43, 0.045);
+  border: 1px dashed rgba(109, 31, 43, 0.45);
+  font-family: var(--font-ui);
+  font-size: var(--font-size-sm);
+}
+
+.render-error b {
+  font-family: var(--font-heading);
+  font-size: var(--font-size-lg);
+}
+
+.render-error span,
+.render-error p {
+  color: var(--ink-3);
+  font-size: var(--font-size-sm);
+}
+
+.render-error--page {
+  max-width: var(--user-content-width);
+  margin: 2rem auto;
+}
+
+.form-render-error {
+  padding: 0.7rem;
+  background: rgba(109, 31, 43, 0.045);
+  border: 1px dashed rgba(109, 31, 43, 0.4);
+}
+
+/* 阅读设置入口 */
+.display-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 5px 9px;
+  color: var(--wine-deep);
+  background: rgba(248, 239, 219, 0.4);
+  border: 1px solid var(--line);
+  font-family: var(--font-ui);
+  font-size: 0.54rem;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  transition: color 0.2s, border-color 0.2s, background 0.2s;
+}
+
+.display-toggle:hover {
+  color: var(--wine);
+  border-color: var(--wine);
+  background: rgba(248, 239, 219, 0.7);
+}
+
+.display-toggle .icon {
+  width: 15px;
+  height: 15px;
+}
+
+/* 阅读设置抽屉 */
+.display-dialog {
+  width: min(720px, calc(100% - 32px));
+  max-height: min(94vh, 980px);
+  padding: 0;
+  color: var(--ink);
+  background:
+    linear-gradient(135deg, rgba(255, 252, 242, 0.55), transparent 44%),
+    var(--parchment);
+  border: 1px solid var(--line-strong);
+  border-radius: 2px;
+  box-shadow: 0 30px 80px rgba(20, 12, 8, 0.55);
+  overflow: hidden;
+}
+
+.display-dialog::backdrop {
+  background: rgba(20, 13, 8, 0.62);
+  backdrop-filter: blur(2px);
+}
+
+.display-dialog-shell {
+  display: flex;
+  flex-direction: column;
+  max-height: min(94vh, 980px);
+}
+
+.display-dialog-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 1.2rem;
+  border-bottom: 1px solid var(--line);
+  background: rgba(255, 252, 242, 0.3);
+}
+
+.display-dialog-head h2 {
+  margin: 0.15rem 0 0.25rem;
+  color: var(--ink);
+  font-size: 1.6rem;
+}
+
+.display-dialog-head p:not(.kicker) {
+  margin: 0;
+  color: var(--ink-3);
+  font-family: var(--font-hand);
+  font-size: 0.78rem;
+  font-style: italic;
+}
+
+.display-dialog-body {
+  overflow-y: auto;
+  padding: 1rem 1.2rem 0.4rem;
+}
+
+.display-section {
+  margin-bottom: 1.2rem;
+  padding-bottom: 0.8rem;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.display-section .section-head {
+  margin-bottom: 0.65rem;
+}
+
+.display-section .section-title {
+  font-size: 1.15rem;
+}
+
+.display-range {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0.75rem 0;
+  color: var(--ink-2);
+  font-family: var(--font-ui);
+  font-size: 0.8rem;
+}
+
+.display-range > span {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.display-range b {
+  color: var(--wine);
+  font-family: var(--font-display);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.display-range input[type="range"] {
+  width: 100%;
+  min-height: 22px;
+  accent-color: var(--wine);
+  cursor: pointer;
+}
+
+.font-area-list {
+  display: grid;
+  gap: 0.45rem;
+}
+
+@media (min-width: 620px) {
+  .font-area-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.font-area-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.25rem;
+  padding: 0.45rem 0.55rem;
+  background: rgba(255, 252, 242, 0.28);
+  border: 1px solid var(--line-soft);
+}
+
+.font-area-label {
+  display: grid;
+  grid-template-columns: 6.2rem minmax(0, 1fr);
+  align-items: center;
+  gap: 0.6rem;
+  color: var(--ink-2);
+  font-family: var(--font-ui);
+  font-size: 0.8rem;
+}
+
+.font-area-label select,
+.font-custom-input {
+  width: 100%;
+  min-height: 2rem;
+  padding: 0.25rem 0.4rem;
+  color: var(--ink);
+  background: rgba(255, 252, 242, 0.55);
+  border: 1px solid var(--line);
+  font-family: var(--font-ui);
+  font-size: 0.76rem;
+}
+
+.font-custom-input {
+  margin-left: 6.8rem;
+}
+
+.display-dialog-foot {
+  padding: 0.8rem 1.2rem 1rem;
+  border-top: 1px solid var(--line);
+  background: rgba(255, 252, 242, 0.3);
+}
+
+.display-status {
+  min-height: 1.2em;
+  margin: 0 0 0.4rem;
+  color: var(--wine);
+  font-family: var(--font-ui);
+  font-size: 0.72rem;
+}
+
+.display-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+@media (max-width: 620px) {
+  .masthead-tools {
+    gap: 0.3rem;
+  }
+
+  .display-toggle-label {
+    display: none;
+  }
+
+  .display-toggle {
+    min-width: 34px;
+    justify-content: center;
+  }
+
+  .display-dialog {
+    width: calc(100% - 16px);
+    max-height: 94vh;
+  }
+
+  .display-dialog-head,
+  .display-dialog-body,
+  .display-dialog-foot {
+    padding-left: 0.8rem;
+    padding-right: 0.8rem;
+  }
+
+  .font-area-label {
+    grid-template-columns: 5.2rem minmax(0, 1fr);
+  }
+
+  .font-custom-input {
+    margin-left: 0;
+  }
+
+  .display-dialog-actions {
+    justify-content: stretch;
+  }
+
+  .display-dialog-actions .btn {
+    flex: 1 1 42%;
+  }
+}
+
+@media print {
+  .display-toggle,
+  .display-dialog {
+    display: none !important;
+  }
+}
