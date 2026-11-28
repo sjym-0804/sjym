@@ -1,0 +1,36 @@
+{
+  "fonts": [
+    {
+      "family": "ArchiveKangxi",
+      "label": "康熙字典体",
+      "file": "ArchiveKangxi.woff2",
+      "weight": "400",
+      "style": "normal",
+      "note": "由 nzgrKangxi.ttf 生成的站点字符子集。"
+    },
+    {
+      "family": "ArchiveJinghuaOldSong",
+      "label": "京华老宋体",
+      "file": "ArchiveJinghuaOldSong.woff2",
+      "weight": "400",
+      "style": "normal",
+      "note": "由京華老宋体-GB印通表字形.ttf 生成的站点字符子集。"
+    },
+    {
+      "family": "ArchiveZhaohuaTitleA",
+      "label": "朝华标题A",
+      "file": "ArchiveZhaohuaTitleA.woff2",
+      "weight": "400",
+      "style": "normal",
+      "note": "由朝華標題A.ttf 生成的站点字符子集。"
+    },
+    {
+      "family": "ArchiveHuiwenMing",
+      "label": "汇文明朝体",
+      "file": "ArchiveHuiwenMing.woff2",
+      "weight": "400",
+      "style": "normal",
+      "note": "由汇文明朝体.otf 生成的站点字符子集。"
+    }
+  ]
+}

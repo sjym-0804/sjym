@@ -33,6 +33,8 @@
     factions: '势力',
     galaxies: '星系',
     planets: '星球',
+    locations: '地点',
+    missions: '任务',
     terms: '术语'
   };
 
@@ -712,10 +714,17 @@
     }
 
     if (field.type === 'multiselect') {
+      let multiMarkup = '';
+      try {
+        multiMarkup = renderMultiselect(field, Array.isArray(value) ? value : []);
+      } catch (error) {
+        console.error(`[关联选择器] 字段 ${field.key} 渲染失败`, error);
+        multiMarkup = '<p class="no-options form-render-error">此部分渲染失败，请检查数据</p>';
+      }
       return `<fieldset class="form-field form-field--multiselect" data-field-wrap="${field.key}" aria-describedby="${describedBy}">
         <legend class="field-label">${esc(field.label)}${requiredMark}</legend>
         ${hint}
-        <div class="multi-list">${renderMultiselect(field, Array.isArray(value) ? value : [])}</div>
+        <div class="multi-list">${multiMarkup}</div>
         ${error}
       </fieldset>`;
     }
@@ -1020,40 +1029,46 @@
   }
 
   function renderMultiselect(field, selected) {
-    const selectedSet = new Set(selected);
+    const selectedSet = new Set(Array.isArray(selected) ? selected : []);
     const groups = [];
     const known = new Set();
+    const world = App.world && typeof App.world === 'object' ? App.world : {};
+    const sourceTypes = field.source === 'all'
+      ? ['characters', 'events', 'factions', 'galaxies', 'planets', 'locations', 'terms', 'missions']
+      : [field.source];
 
-    if (field.source === 'all') {
-      ['characters', 'events', 'factions', 'galaxies', 'planets', 'terms'].forEach((type) => {
-        const items = App.world[type] || [];
-        if (!items.length) return;
-        const options = items.map((item) => {
-          known.add(item.id);
-          return {
-            value: item.id,
-            label: titleOf(type, item) || item.id,
-            sub: optionSub(type, item)
-          };
-        });
-        groups.push({ label: SOURCE_LABELS[type], options });
-      });
-    } else {
-      const items = App.world[field.source] || [];
-      items.forEach((item) => {
-        known.add(item.id);
-      });
-      groups.push({
-        label: SOURCE_LABELS[field.source] || '档案',
-        options: items.map((item) => ({
-          value: item.id,
-          label: titleOf(field.source, item) || item.id,
-          sub: optionSub(field.source, item)
-        }))
-      });
-    }
+    const safeOption = (type, item) => {
+      if (!item || typeof item !== 'object' || !item.id) return null;
+      known.add(item.id);
+      let label = item.id;
+      let sub = '';
+      try { label = titleOf(type, item) || item.id; } catch (error) {
+        console.error(`[关联选择器] 无法读取 ${type} 标题`, error, item);
+        label = item.id;
+      }
+      try { sub = optionSub(type, item); } catch (error) {
+        console.error(`[关联选择器] 无法读取 ${type} 摘要`, error, item);
+        sub = '摘要读取失败';
+      }
+      return { value: item.id, label, sub };
+    };
 
-    const missing = selected.filter((id) => !known.has(id));
+    sourceTypes.forEach((type) => {
+      const rawItems = world[type];
+      if (!Array.isArray(rawItems)) {
+        console.error(`[关联选择器] 数据源 ${type} 缺失或不是数组，已降级为空列表。`);
+        groups.push({ label: SOURCE_LABELS[type] || type, options: [], missingSource: true });
+        return;
+      }
+      const options = rawItems.map((item) => safeOption(type, item)).filter(Boolean);
+      if (!options.length) {
+        groups.push({ label: SOURCE_LABELS[type] || type, options: [], empty: true });
+        return;
+      }
+      groups.push({ label: SOURCE_LABELS[type] || type, options });
+    });
+
+    const missing = Array.from(selectedSet).filter((id) => !known.has(id));
     if (missing.length) {
       groups.push({
         label: '已佚关联',
@@ -1061,25 +1076,30 @@
       });
     }
 
-    if (!groups.length) {
-      return `<p class="no-options">尚无可关联的档案。你可以先保存当前条目，再去其他栏目新增。</p>`;
+    if (!groups.some((group) => group.options.length)) {
+      return '<p class="no-options">暂无可选数据。请先在其他栏目建立档案，或检查关联数据源。</p>';
     }
 
-    return groups.map((group) => `<div class="multi-group">
-      <p class="multi-group-title">${esc(group.label)}</p>
-      <div class="multi-options">
-        ${group.options.map((option) => `<label class="multi-option ${option.missing ? 'is-missing' : ''}">
-          <input type="checkbox" name="${field.key}" value="${esc(option.value)}" ${selectedSet.has(option.value) ? 'checked' : ''}>
-          <span class="multi-check" aria-hidden="true"></span>
-          <span class="multi-copy"><b>${esc(option.label)}</b><small>${esc(option.sub)}</small></span>
-        </label>`).join('')}
-      </div>
-    </div>`).join('');
+    return groups.map((group) => {
+      if (!group.options.length) {
+        return `<div class="multi-group"><p class="multi-group-title">${esc(group.label)}</p><p class="no-options">暂无可选数据</p></div>`;
+      }
+      return `<div class="multi-group">
+        <p class="multi-group-title">${esc(group.label)}</p>
+        <div class="multi-options">
+          ${group.options.map((option) => `<label class="multi-option ${option.missing ? 'is-missing' : ''}">
+            <input type="checkbox" name="${field.key}" value="${esc(option.value)}" ${selectedSet.has(option.value) ? 'checked' : ''}>
+            <span class="multi-check" aria-hidden="true"></span>
+            <span class="multi-copy"><b>${esc(option.label)}</b><small>${esc(option.sub)}</small></span>
+          </label>`).join('')}
+        </div>
+      </div>`;
+    }).join('');
   }
 
   function renderDrawer() {
     const type = current.type;
-    const fields = FIELDS[type];
+    const fields = Array.isArray(FIELDS[type]) ? FIELDS[type] : [];
     const isOverview = type === 'overview';
     const isSecret = type === 'secret';
     const isNew = current.isNew;
@@ -1111,7 +1131,18 @@
       <form id="entityForm" class="drawer-form" novalidate>
         <div class="form-fields">
           <p class="form-note"><span class="ink-dot" aria-hidden="true"></span>字段会根据类型自动生成。带 <b>*</b> 的为必填项。</p>
-          ${fields.map((field) => renderField(field, current.values[field.key])).join('')}
+          ${fields.map((field) => {
+            try {
+              return renderField(field, current.values[field.key]);
+            } catch (error) {
+              console.error(`[编辑表单] 字段 ${field.key} 渲染失败`, error);
+              return `<div class="form-field form-render-error" data-field-wrap="${field.key}">
+                <span class="field-label">${esc(field.label)}</span>
+                <p class="no-options">此部分渲染失败，请检查数据</p>
+                <p class="field-error">此部分渲染失败，请检查数据</p>
+              </div>`;
+            }
+          }).join('')}
         </div>
         <footer class="drawer-foot">
           <span class="id-preview">${isOverview ? '卷首 · 基础信息' : isSecret ? '绝密档案 · M004 · 仅编辑模式可读' : `ID · <code>${esc(nextId)}</code>${isNew ? '（保存后分配）' : ''}`}</span>
@@ -1394,6 +1425,12 @@
     });
 
     form.addEventListener('change', (event) => {
+      if (event.target.matches('input[type="checkbox"][name]') && current && Array.isArray(FIELDS[current.type])) {
+        const field = FIELDS[current.type].find((item) => item.type === 'multiselect' && item.key === event.target.name);
+        if (field) {
+          current.values[field.key] = Array.from(form.querySelectorAll(`input[name="${field.key}"]:checked`)).map((input) => input.value);
+        }
+      }
       if (event.target.matches('[data-mission-galaxy]')) {
         rebuildMissionPlanetSelect(form, event.target.value);
       }
