@@ -36,7 +36,7 @@
    ========================================================================== */
 
 :root {
-  --font-size-base: 17px;
+  --font-size-base: 18.5px;
   --font-size-sm: 0.875em;
   --font-size-lg: 1.125em;
   --font-size-h1: 2.25em;
@@ -14291,5 +14291,350 @@ details[open] > summary .geo-toggle {
 
   .dossier-sheet {
     box-shadow: none;
+  }
+}
+
+/* ==========================================================================
+   人物卡堆叠 / 卷首展示选择 / 详情上下文导航
+   ========================================================================== */
+
+.deck-picker {
+  position: relative;
+  z-index: 30;
+}
+
+.deck-picker > summary {
+  cursor: pointer;
+  padding: 6px 10px;
+  color: var(--ink-2);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-family: var(--font-ui);
+  font-size: 0.66rem;
+  letter-spacing: 0.05em;
+  list-style: none;
+}
+
+.deck-picker > summary::-webkit-details-marker {
+  display: none;
+}
+
+.deck-picker-panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 40;
+  width: min(360px, calc(100vw - 40px));
+  padding: 14px;
+  background: var(--paper-light);
+  border: 1px solid var(--line-strong);
+  box-shadow: 0 18px 38px rgba(40, 24, 12, 0.24);
+}
+
+.deck-picker-panel p {
+  margin: 0 0 10px;
+  color: var(--ink-3);
+  font-size: 0.7rem;
+  line-height: 1.6;
+}
+
+.featured-slots {
+  display: grid;
+  gap: 8px;
+}
+
+.featured-slot {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  align-items: center;
+  gap: 7px;
+}
+
+.featured-slot > span {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  color: var(--paper);
+  background: var(--wine);
+  font-family: var(--font-ui);
+  font-size: 0.6rem;
+}
+
+.featured-slot select {
+  width: 100%;
+  min-width: 0;
+  padding: 6px 8px;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  font-family: var(--font-ui);
+  font-size: 0.72rem;
+}
+
+.character-archive-grid.is-stacked {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.character-pile {
+  position: relative;
+  padding: 14px;
+  background: color-mix(in srgb, var(--paper) 74%, transparent);
+  border: 1px solid var(--line);
+  box-shadow: 0 8px 22px rgba(40, 24, 12, 0.1);
+}
+
+.character-pile-head {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 13px;
+  color: var(--ink-3);
+  font-family: var(--font-ui);
+  font-size: 0.62rem;
+  letter-spacing: 0.06em;
+}
+
+.character-pile-head b {
+  color: var(--ink);
+  font-size: 0.72rem;
+}
+
+.character-pile-head small {
+  margin-left: auto;
+  font-size: 0.55rem;
+  letter-spacing: 0.08em;
+}
+
+.character-pile-index {
+  color: var(--wine);
+}
+
+.character-pile-cards {
+  position: relative;
+  min-height: 390px;
+}
+
+.character-archive-grid.is-stacked .character-pile-cards .archive-card {
+  position: absolute;
+  top: calc(var(--pile-index, 0) * 7px);
+  left: calc(var(--pile-index, 0) * 15px);
+  z-index: calc(var(--pile-index, 0) + 1);
+  width: min(340px, calc(100% - 28px));
+  transform: rotate(calc((var(--pile-index, 0) - 2) * 0.38deg));
+  transform-origin: 50% 100%;
+  box-shadow: 0 9px 20px rgba(40, 24, 12, 0.16);
+  transition: transform 0.45s var(--ease, ease), box-shadow 0.35s ease;
+}
+
+.character-pile:hover .character-pile-cards,
+.character-pile:focus-within .character-pile-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 18px;
+  min-height: 0;
+}
+
+.character-pile:hover .character-pile-cards .archive-card,
+.character-pile:focus-within .character-pile-cards .archive-card {
+  position: relative;
+  top: auto;
+  left: auto;
+  z-index: 1;
+  width: auto;
+  transform: none;
+  box-shadow: var(--shadow-1);
+}
+
+.character-pile:hover .character-pile-head,
+.character-pile:focus-within .character-pile-head {
+  color: var(--ink);
+}
+
+.archive-stack-toggle {
+  white-space: nowrap;
+}
+
+/* ==========================================================================
+   放大正文字号后的收字保护
+   字号基准从 17px 提升到 18.5px，所有栏目的标题与正文同步放大。
+   以下规则只负责换行与收缩，避免文字冲出纸框。
+   ========================================================================== */
+
+.card-name,
+.archive-card-name,
+.page-title,
+.hero-title,
+.detail-heading,
+.section-title,
+.dossier-name,
+.event-title,
+.faction-name,
+.galaxy-detail-name,
+.planet-name,
+.location-name,
+.document-title,
+.mission-title,
+.term-entry h3,
+.overview-block h4,
+.pullquote p,
+.meta-grid b,
+.meta-grid span,
+.tag,
+.stamp-chip,
+.prose,
+.record-prose,
+.profile-main,
+.character-profile,
+.character-past,
+.story-copy,
+.story-text,
+.event-detail-copy,
+.document-body,
+.letter-body,
+.mission-detail-body,
+.mission-prose {
+  max-width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.archive-card,
+.timeline-card,
+.document-card,
+.mission-card,
+.faction-card,
+.galaxy-card,
+.data-card,
+.term-entry,
+.overview-block,
+.detail-section,
+.profile-layout,
+.appearance-chapter,
+.past-chapter,
+.if-chapter,
+.unlock-stage,
+.dossier-sheet > *,
+.manga-col-left,
+.manga-col-center,
+.manga-col-right {
+  min-width: 0;
+}
+
+.tag,
+.tag-row span,
+.tag-row a {
+  max-width: 100%;
+  white-space: normal;
+}
+
+.meta-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* 详情栏内部只裁掉装饰阴影，不裁正文；用于收住放大字号后的 5–6px 横向溢出。 */
+.classic-col-left,
+.classic-col-right,
+.manga-col-center {
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+.detail-context-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 18px;
+  margin: -8px 0 20px;
+  padding: 9px 13px;
+  color: var(--ink-3);
+  background: color-mix(in srgb, var(--paper) 58%, transparent);
+  border: 1px solid var(--line-soft);
+  font-family: var(--font-ui);
+  font-size: 0.66rem;
+}
+
+.context-back {
+  color: var(--wine);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.context-back:hover {
+  text-decoration: underline;
+}
+
+.context-current {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ink-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.context-steps {
+  display: flex;
+  gap: 12px;
+  margin-left: auto;
+}
+
+.context-step {
+  color: var(--ink-2);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.context-step:hover {
+  color: var(--wine);
+}
+
+.context-step.is-disabled {
+  opacity: 0.4;
+}
+
+@media (max-width: 760px) {
+  .detail-context-nav {
+    align-items: flex-start;
+    margin-top: -4px;
+  }
+
+  .context-current {
+    order: 3;
+    flex: 1 1 100%;
+    white-space: normal;
+  }
+
+  .context-steps {
+    margin-left: 0;
+  }
+
+  .character-pile {
+    padding: 10px;
+  }
+
+  .character-archive-grid.is-stacked .character-pile-cards {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 14px;
+    min-height: 0;
+  }
+
+  .character-archive-grid.is-stacked .character-pile-cards .archive-card {
+    position: relative;
+    inset: auto;
+    width: auto;
+    transform: none;
+  }
+
+  .character-pile-head {
+    flex-wrap: wrap;
+  }
+
+  .character-pile-head small {
+    flex: 1 1 100%;
+    margin-left: 0;
   }
 }

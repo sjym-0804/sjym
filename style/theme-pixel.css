@@ -1621,3 +1621,116 @@ html[data-theme="pixel"] ::-webkit-scrollbar-thumb {
     display: none;
   }
 }
+
+/* ==========================================================================
+   PIXEL TEXT CONTAINMENT
+   像素卡片在窄列 / 移动端下收字，避免文字冲破 clip-path 边框。
+   ========================================================================== */
+
+html[data-theme="pixel"] .book,
+html[data-theme="pixel"] .page,
+html[data-theme="pixel"] .archive-grid,
+html[data-theme="pixel"] .document-wall,
+html[data-theme="pixel"] .mission-list,
+html[data-theme="pixel"] .faction-grid,
+html[data-theme="pixel"] .dossier-sheet,
+html[data-theme="pixel"] .classic-col-left,
+html[data-theme="pixel"] .classic-col-right,
+html[data-theme="pixel"] .pixel-col-left,
+html[data-theme="pixel"] .pixel-col-right {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+html[data-theme="pixel"] h1,
+html[data-theme="pixel"] h2,
+html[data-theme="pixel"] h3,
+html[data-theme="pixel"] h4,
+html[data-theme="pixel"] p,
+html[data-theme="pixel"] li,
+html[data-theme="pixel"] dd,
+html[data-theme="pixel"] .card-name,
+html[data-theme="pixel"] .archive-card-name,
+html[data-theme="pixel"] .card-title,
+html[data-theme="pixel"] .card-quote,
+html[data-theme="pixel"] .archive-card-title,
+html[data-theme="pixel"] .archive-card-quote,
+html[data-theme="pixel"] .document-title,
+html[data-theme="pixel"] .mission-sheet-title,
+html[data-theme="pixel"] .faction-name,
+html[data-theme="pixel"] .chrono-card h3,
+html[data-theme="pixel"] .dossier-title,
+html[data-theme="pixel"] .painting-title {
+  max-width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+html[data-theme="pixel"] .archive-card,
+html[data-theme="pixel"] .mission-card,
+html[data-theme="pixel"] .document-card,
+html[data-theme="pixel"] .faction-card,
+html[data-theme="pixel"] .chrono-card,
+html[data-theme="pixel"] .stack-card {
+  min-width: 0;
+}
+
+html[data-theme="pixel"] .archive-card .tag,
+html[data-theme="pixel"] .mission-card .tag,
+html[data-theme="pixel"] .tag-row span {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+html[data-theme="pixel"] .dossier-sheet .meta-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+html[data-theme="pixel"] .dossier-sheet .meta-grid > div {
+  min-width: 0;
+  padding: 6px;
+}
+
+html[data-theme="pixel"] .dossier-sheet .meta-grid b,
+html[data-theme="pixel"] .dossier-sheet .meta-grid span {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+html[data-theme="pixel"] .dossier-sheet .meta-grid b {
+  font-size: 0.78rem;
+}
+
+html[data-theme="pixel"] .dossier-sheet .prose,
+html[data-theme="pixel"] .dossier-sheet .prose p {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+html[data-theme="pixel"] .skill-card,
+html[data-theme="pixel"] .skill-card p,
+html[data-theme="pixel"] .term-tooltip {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+@media (max-width: 760px) {
+  html[data-theme="pixel"] .book {
+    overflow-x: clip;
+  }
+
+  html[data-theme="pixel"] .card-name,
+  html[data-theme="pixel"] .archive-card-name {
+    font-size: 1.25rem;
+  }
+
+  html[data-theme="pixel"] .archive-no,
+  html[data-theme="pixel"] .card-sign-badge {
+    font-size: 0.42rem;
+  }
+}

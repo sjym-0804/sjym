@@ -2131,16 +2131,17 @@
 
   async function resetArchive() {
     const currentCounts = App.worldCounts(App.world);
+    const seedCounts = App.worldCounts(App.getSeedWorld());
     const ok = await App.confirm({
-      title: '恢复内置示例档案？',
-      message: `当前浏览器中的 ${currentCounts.total} 条记录会被替换为初始示例。若其中有你的创作，请先导出 JSON 备份。`,
-      confirmLabel: '恢复示例',
+      title: '恢复网页现有内容？',
+      message: `当前浏览器中的 ${currentCounts.total} 条记录会被替换为当前网页内置的最新档案（${seedCounts.characters} 位人物、${seedCounts.events} 则事件、${seedCounts.total} 条记录）。若其中有你的创作，请先导出 JSON 备份。`,
+      confirmLabel: '恢复现有内容',
       danger: true
     });
     if (!ok) return;
     App.replaceWorld(App.getSeedWorld(), {
       navigate: '#/home',
-      message: '内置示例档案已恢复。'
+      message: '网页现有内容已恢复。'
     });
   }
 

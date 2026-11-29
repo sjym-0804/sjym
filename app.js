@@ -11,9 +11,12 @@
   const EDIT_MODE_KEY = 'unconventional-archive-edit-mode';
   const UNLOCK_STORAGE_KEY = 'unconventional-archive-unlock-progress-v1';
   const LAST_EXPORT_KEY = 'unconventional-archive-last-export-v1';
+  const SEED_MIGRATION_KEY = 'unconventional-archive-seed-migration-v1';
   const DISPLAY_KEY = 'unconventional-archive-display-v1';
   const FONT_KEY = 'unconventional-archive-fonts-v1';
   const HUD_KEY = 'unconventional-archive-hud-v1';
+  const FEATURED_KEY = 'unconventional-archive-featured-characters-v1';
+  const CHARACTER_STACK_KEY = 'unconventional-archive-character-stack-v1';
 
   const DEFAULT_HUD_SETTINGS = {
     bgBrightness: 100,
@@ -183,6 +186,8 @@
     fontSettings: clone(DEFAULT_FONT_SETTINGS),
     hudSettings: { ...DEFAULT_HUD_SETTINGS },
     localFonts: clone(DEFAULT_LOCAL_FONTS),
+    featuredIds: [],
+    characterStack: true,
     initialized: false
   };
 
@@ -1133,6 +1138,58 @@
     return changed;
   }
 
+  /* 当网页内置世界更新时，把新增人物、关系类型、事件等补进旧 localStorage。
+     已存在的同 ID 条目保持用户版本，不覆盖编辑结果。 */
+  function migrateSeedAdditions(world) {
+    const seed = window.ARCHIVE_SEED_WORLD;
+    if (!seed || !seed.meta || !world) return false;
+    const revision = asString(seed.meta.updatedAt) || asString(seed.meta.version);
+    if (!revision) return false;
+    try {
+      if (window.localStorage.getItem(SEED_MIGRATION_KEY) === revision) return false;
+    } catch (_) {
+      return false;
+    }
+
+    const seeded = normalizeWorld(clone(seed));
+    let changed = false;
+    if (seed.meta.updatedAt && world.meta.updatedAt !== seed.meta.updatedAt) {
+      world.meta.updatedAt = seed.meta.updatedAt;
+      world.meta.version = asString(seed.meta.version) || world.meta.version;
+      changed = true;
+    }
+    seeded.relationTypes.forEach((relationType) => {
+      if (!relationType.id || world.relationTypes.some((item) => item.id === relationType.id)) return;
+      world.relationTypes.push(clone(relationType));
+      changed = true;
+    });
+    ['characters', 'events', 'factions', 'galaxies', 'planets', 'locations', 'terms', 'documents', 'missions'].forEach((key) => {
+      const incoming = asArray(seeded[key]);
+      incoming.forEach((item) => {
+        if (!item || !item.id || world[key].some((existing) => existing.id === item.id)) return;
+        world[key].push(clone(item));
+        changed = true;
+      });
+    });
+    const overview = seeded.overview && Array.isArray(seeded.overview.sections) ? seeded.overview.sections : [];
+    const existingTitles = new Set((world.overview.sections || []).map((section) => asString(section.heading) || asString(section.title)));
+    overview.forEach((section) => {
+      if (!section) return;
+      const heading = asString(section.heading) || asString(section.title);
+      if (existingTitles.has(heading)) return;
+      world.overview.sections.push(clone(section));
+      existingTitles.add(heading);
+      changed = true;
+    });
+
+    try {
+      window.localStorage.setItem(SEED_MIGRATION_KEY, revision);
+    } catch (_) {
+      /* 标记写入失败时，下一次仍可重试；不影响当前页面。 */
+    }
+    return changed;
+  }
+
   /* 旧版「地域」档案升级为「星系 + 星球」。
      只处理尚无 galaxies / planets 的旧存档，保留人物、事件、文献与术语。 */
   function migrateLegacyWorld(raw) {
@@ -1527,6 +1584,77 @@
     }
   }
 
+  function readFeaturedIds() {
+    try {
+      const raw = window.localStorage.getItem(FEATURED_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed.map((id) => String(id || '')).filter(Boolean) : [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  function saveFeaturedIds(ids) {
+    state.featuredIds = Array.from(new Set(ids.filter(Boolean))).slice(0, 3);
+    try {
+      window.localStorage.setItem(FEATURED_KEY, JSON.stringify(state.featuredIds));
+    } catch (_) {
+      /* storage unavailable */
+    }
+  }
+
+  function readCharacterStack() {
+    try {
+      const raw = window.localStorage.getItem(CHARACTER_STACK_KEY);
+      return raw === null ? true : raw === '1';
+    } catch (_) {
+      return true;
+    }
+  }
+
+  function saveCharacterStack(enabled) {
+    state.characterStack = Boolean(enabled);
+    try {
+      window.localStorage.setItem(CHARACTER_STACK_KEY, state.characterStack ? '1' : '0');
+    } catch (_) {
+      /* storage unavailable */
+    }
+  }
+
+  function archiveNumber(character) {
+    const source = `${character && character.archiveNo || ''} ${character && character.id || ''}`;
+    const match = source.match(/\d+/);
+    return match ? Number(match[0]) : Number.MAX_SAFE_INTEGER;
+  }
+
+  function charactersByArchiveNo(list) {
+    return asArray(list).slice().sort((a, b) => {
+      const numberDiff = archiveNumber(a) - archiveNumber(b);
+      if (numberDiff) return numberDiff;
+      return String(a && a.name || '').localeCompare(String(b && b.name || ''), 'zh-Hans-CN');
+    });
+  }
+
+  function characterPileSize() {
+    const theme = document.documentElement.dataset.theme;
+    if (theme === 'hud' || theme === 'pixel') return 8;
+    return 10;
+  }
+
+  function featuredCharacters(allCharacters) {
+    const sorted = charactersByArchiveNo(allCharacters || state.world.characters);
+    const byId = new Map(sorted.map((character) => [character.id, character]));
+    const picked = [];
+    state.featuredIds.forEach((id) => {
+      const character = byId.get(id);
+      if (character && !picked.some((item) => item.id === character.id)) picked.push(character);
+    });
+    sorted.forEach((character) => {
+      if (picked.length < 3 && !picked.some((item) => item.id === character.id)) picked.push(character);
+    });
+    return picked.slice(0, 3);
+  }
+
   function saveHudSettings() {
     try { window.localStorage.setItem(HUD_KEY, JSON.stringify(state.hudSettings)); } catch (_) { /* storage unavailable */ }
   }
@@ -1608,6 +1736,108 @@
     return local ? localFontStack(local) : selected;
   }
 
+  function applyFontUniformity() {
+    if (typeof document === 'undefined') return;
+    const root = document.documentElement;
+    const hasCustom = FONT_AREAS.some((area) => Boolean(state.fontSettings[area] && state.fontSettings[area].family));
+    let style = document.getElementById('font-uniformity-style');
+    if (!hasCustom) {
+      root.removeAttribute('data-font-custom');
+      if (style) style.textContent = '';
+      return;
+    }
+    root.setAttribute('data-font-custom', 'true');
+    if (!style) {
+      style = document.createElement('style');
+      style.id = 'font-uniformity-style';
+      document.head.appendChild(style);
+    }
+    style.textContent = `
+      html[data-font-custom="true"] body,
+      html[data-font-custom="true"] body *:not(code):not(pre):not(kbd):not(samp) {
+        font-family: var(--font-body) !important;
+      }
+      html[data-font-custom="true"] body *::before,
+      html[data-font-custom="true"] body *::after {
+        font-family: var(--font-ui) !important;
+      }
+      html[data-font-custom="true"] h1,
+      html[data-font-custom="true"] h2,
+      html[data-font-custom="true"] h3,
+      html[data-font-custom="true"] h4,
+      html[data-font-custom="true"] h5,
+      html[data-font-custom="true"] h6,
+      html[data-font-custom="true"] .page-title,
+      html[data-font-custom="true"] .section-title,
+      html[data-font-custom="true"] .detail-heading,
+      html[data-font-custom="true"] .card-name,
+      html[data-font-custom="true"] .archive-card-name,
+      html[data-font-custom="true"] .dossier-name,
+      html[data-font-custom="true"] .event-title,
+      html[data-font-custom="true"] .faction-name,
+      html[data-font-custom="true"] .galaxy-detail-name,
+      html[data-font-custom="true"] .planet-name,
+      html[data-font-custom="true"] .location-name,
+      html[data-font-custom="true"] .document-title,
+      html[data-font-custom="true"] .newspaper-name,
+      html[data-font-custom="true"] .special-title,
+      html[data-font-custom="true"] .mission-title,
+      html[data-font-custom="true"] .interviewer-title,
+      html[data-font-custom="true"] .archive-purpose-title {
+        font-family: var(--font-heading) !important;
+      }
+      html[data-font-custom="true"] .kicker,
+      html[data-font-custom="true"] .btn,
+      html[data-font-custom="true"] button,
+      html[data-font-custom="true"] .nav-tab,
+      html[data-font-custom="true"] .nav-link,
+      html[data-font-custom="true"] .stamp-chip,
+      html[data-font-custom="true"] .tag,
+      html[data-font-custom="true"] .section-actions,
+      html[data-font-custom="true"] label,
+      html[data-font-custom="true"] input,
+      html[data-font-custom="true"] textarea,
+      html[data-font-custom="true"] select,
+      html[data-font-custom="true"] .font-area-row,
+      html[data-font-custom="true"] .display-dialog-shell {
+        font-family: var(--font-ui) !important;
+      }
+      html[data-font-custom="true"] .prose,
+      html[data-font-custom="true"] .record-prose,
+      html[data-font-custom="true"] .archive-prose,
+      html[data-font-custom="true"] .character-profile,
+      html[data-font-custom="true"] .character-past,
+      html[data-font-custom="true"] .story-copy,
+      html[data-font-custom="true"] .story-text,
+      html[data-font-custom="true"] .profile-main,
+      html[data-font-custom="true"] .archive-chapter-frame {
+        font-family: var(--font-archive) !important;
+      }
+      html[data-font-custom="true"] .chrono-card,
+      html[data-font-custom="true"] .chrono-card *,
+      html[data-font-custom="true"] .chrono-year-head,
+      html[data-font-custom="true"] .chrono-year-head * {
+        font-family: var(--font-timeline) !important;
+      }
+      html[data-font-custom="true"] .newspaper-sheet,
+      html[data-font-custom="true"] .newspaper-sheet * {
+        font-family: var(--font-newspaper) !important;
+      }
+      html[data-font-custom="true"] .document-letter,
+      html[data-font-custom="true"] .document-letter *,
+      html[data-font-custom="true"] .document-flat,
+      html[data-font-custom="true"] .document-flat *,
+      html[data-font-custom="true"] .mission-sheet,
+      html[data-font-custom="true"] .mission-sheet *,
+      html[data-font-custom="true"] code,
+      html[data-font-custom="true"] pre,
+      html[data-font-custom="true"] kbd,
+      html[data-font-custom="true"] samp {
+        font-family: var(--font-document) !important;
+      }
+    `;
+  }
+
   function applyDisplaySettings() {
     if (typeof document === 'undefined') return;
     const root = document.documentElement;
@@ -1624,6 +1854,7 @@
     const bodyFamily = fontFamilyForArea('body');
     if (bodyFamily) root.style.setProperty('--font-body', bodyFamily);
     else root.style.removeProperty('--font-body');
+    applyFontUniformity();
   }
 
   function fontSettingsForExport() {
@@ -1948,7 +2179,8 @@
       const beforeDocs = normalized.documents.length;
       migrateSeedDocuments(normalized);
       const relationshipsAdded = hasRelationshipField ? false : migrateSeedRelationships(normalized);
-      if (migration.changed || !hasSecretProfile || normalized.documents.length !== beforeDocs || relationshipsAdded) persistWorld(normalized);
+      const seedAdditions = migrateSeedAdditions(normalized);
+      if (migration.changed || !hasSecretProfile || normalized.documents.length !== beforeDocs || relationshipsAdded || seedAdditions) persistWorld(normalized);
       return normalized;
     } catch (_) {
       const seeded = normalizeWorld(clone(window.ARCHIVE_SEED_WORLD || emptyWorld()));
@@ -2635,11 +2867,69 @@
   }
 
   function breadcrumb(items) {
-    return `<nav class="breadcrumb" aria-label="当前位置">${items.map((item, index) => {
-      const last = index === items.length - 1;
+    const all = items[0] && items[0].href === '#/home'
+      ? items
+      : [{ label: '卷首', href: '#/home' }, ...items];
+    return `<nav class="breadcrumb" aria-label="当前位置">${all.map((item, index) => {
+      const last = index === all.length - 1;
       const content = last ? `<span aria-current="page">${esc(item.label)}</span>` : `<a href="${item.href}">${esc(item.label)}</a>`;
       return `${index ? '<span class="crumb-sep" aria-hidden="true">/</span>' : ''}${content}`;
     }).join('')}</nav>`;
+  }
+
+  function detailContextConfig(type) {
+    const configs = {
+      characters: { label: '人物档案', href: '#/characters', list: () => charactersByArchiveNo(state.world.characters) },
+      events: { label: '编年史', href: '#/timeline', list: () => sortEvents(state.world.events, state.timelineOrder) },
+      factions: { label: '势力与组织', href: '#/factions', list: () => state.world.factions },
+      galaxies: { label: '地域与地理', href: '#/galaxies', list: () => state.world.galaxies },
+      planets: { label: '地域与地理', href: '#/galaxies', list: () => state.world.planets },
+      locations: { label: '地域与地理', href: '#/galaxies', list: () => state.world.locations },
+      documents: { label: '文献与手记', href: '#/documents', list: () => state.world.documents },
+      missions: { label: '任务执行', href: '#/missions', list: () => state.world.missions }
+    };
+    return configs[type] || null;
+  }
+
+  function detailContextLabel(type, item) {
+    if (!item) return '';
+    if (type === 'characters') return `NO. ${item.archiveNo || '—'} · ${item.name || '未命名'}`;
+    if (type === 'events') return item.title || '未命名事件';
+    if (type === 'factions') return item.name || '未命名势力';
+    if (type === 'galaxies') return `${item.code || '—'} · ${item.name || '未命名星系'}`;
+    if (type === 'planets') return `${item.code || '—'} · ${item.name || '未命名星球'}`;
+    if (type === 'locations') return `${item.code || 'LOC'} · ${item.name || '未命名地点'}`;
+    if (type === 'documents') return item.title || item.code || '未命名文献';
+    if (type === 'missions') return item.classified ? `${item.id} · 封存` : (item.taskName || '未命名任务');
+    return '';
+  }
+
+  function enhanceDetailContext() {
+    const nav = document.querySelector('.breadcrumb');
+    const typeMap = {
+      character: 'characters', event: 'events', faction: 'factions',
+      galaxy: 'galaxies', planet: 'planets', location: 'locations',
+      document: 'documents', mission: 'missions'
+    };
+    const type = typeMap[state.route.name];
+    if (!nav || !type) return;
+    const config = detailContextConfig(type);
+    if (!config) return;
+    const item = state.world[type].find((entry) => entry.id === state.route.id);
+    if (!item) return;
+    const list = config.list();
+    const index = list.findIndex((entry) => entry.id === item.id);
+    const prev = index > 0 ? list[index - 1] : null;
+    const next = index >= 0 && index < list.length - 1 ? list[index + 1] : null;
+    const prevLink = prev ? `<a class="context-step" href="${entityRoute(type, prev.id)}"><span aria-hidden="true">←</span> 上一份</a>` : '<span class="context-step is-disabled">← 上一份</span>';
+    const nextLink = next ? `<a class="context-step" href="${entityRoute(type, next.id)}">下一份 <span aria-hidden="true">→</span></a>` : '<span class="context-step is-disabled">下一份 →</span>';
+    const context = document.createElement('div');
+    context.className = 'detail-context-nav';
+    context.innerHTML = `
+      <a class="context-back" href="${config.href}"><span aria-hidden="true">←</span> 返回${esc(config.label)}</a>
+      <span class="context-current">${esc(detailContextLabel(type, item))}</span>
+      <span class="context-steps">${prevLink}${nextLink}</span>`;
+    nav.insertAdjacentElement('afterend', context);
   }
 
   function termTrigger(term, definition, className, extraAttributes) {
@@ -2686,8 +2976,23 @@
     return FACTION_ACCENTS[index % FACTION_ACCENTS.length];
   }
 
-  function renderDeck(characters) {
-    const poses = characters.length === 1
+  function renderFeaturedPicker(allCharacters) {
+    const selected = featuredCharacters(allCharacters).map((character) => character.id);
+    const options = allCharacters.map((character) => ({ id: character.id, label: `NO. ${character.archiveNo || '—'} · ${character.name}` }));
+    const slots = [0, 1, 2].map((slot) => {
+      const current = selected[slot] || '';
+      return `<label class="featured-slot"><span>${slot + 1}</span><select data-featured-slot="${slot}" aria-label="卷首第 ${slot + 1} 张人物卡">${options.map((option) => `<option value="${esc(option.id)}" ${option.id === current ? 'selected' : ''}>${esc(option.label)}</option>`).join('')}</select></label>`;
+    }).join('');
+    return `<details class="deck-picker">
+      <summary>展示设置</summary>
+      <div class="deck-picker-panel">
+        <p>选择卷首「待拆封的档案」展示的三张人物卡。</p>
+        <div class="featured-slots">${slots}</div>
+      </div>
+    </details>`;
+  }
+
+  function renderDeck(characters) {    const poses = characters.length === 1
       ? [[0, 0, 0]]
       : characters.length === 2
         ? [[-100, 22, -4.5], [100, 22, 4.5]]
@@ -2718,10 +3023,11 @@
     </div>`;
   }
 
-  function renderArchiveCard(character) {
+  function renderArchiveCard(character, index, pileIndex) {
     const accent = safeColor(character.accentColor);
     const eventCount = eventsForCharacter(character.id).length;
-    return `<article class="archive-card edit-target" style="--accent:${accent}">
+    const pileStyle = Number.isInteger(pileIndex) ? `--pile-index:${pileIndex};` : '';
+    return `<article class="archive-card edit-target" style="--accent:${accent};${pileStyle}">
       <a class="archive-card-link" href="${entityRoute('characters', character.id)}">
         <div class="archive-card-top">
           <span class="archive-no">NO. ${esc(character.archiveNo)}</span>
@@ -2998,7 +3304,8 @@
   function renderHome() {
     const world = state.world;
     const counts = worldCounts(world);
-    const characters = world.characters.slice(0, 3);
+    const allCharacters = charactersByArchiveNo(world.characters);
+    const characters = featuredCharacters(allCharacters);
     const events = sortEvents(world.events, 'desc').slice(0, 3);
     const sections = world.overview.sections;
 
@@ -3072,6 +3379,7 @@
           </div>
           <div class="section-actions">
             <a class="text-link" href="#/characters">全部人物 <span aria-hidden="true">→</span></a>
+            ${renderFeaturedPicker(allCharacters)}
             ${addButton('characters', '新增人物')}
           </div>
         </div>
@@ -3108,21 +3416,48 @@
   /* 列表页                                                              */
   /* ------------------------------------------------------------------ */
 
+  function renderCharacterPile(characters, pileIndex, startIndex) {
+    const first = characters[0];
+    const last = characters[characters.length - 1];
+    return `<section class="character-pile" data-character-pile="${pileIndex + 1}">
+      <header class="character-pile-head">
+        <span class="character-pile-index">STACK ${String(pileIndex + 1).padStart(2, '0')}</span>
+        <b>NO. ${esc(first.archiveNo || '—')} – ${esc(last.archiveNo || '—')}</b>
+        <small>${characters.length} 份档案 · HOVER TO SPREAD</small>
+      </header>
+      <div class="character-pile-cards" style="--pile-count:${characters.length}">
+        ${characters.map((character, index) => safeSection(`人物 ${character && character.id ? character.id : index}`, () => renderArchiveCard(character, startIndex + index, index))).join('')}
+      </div>
+    </section>`;
+  }
+
   function renderCharactersPage() {
-    const characters = state.world.characters;
+    const characters = charactersByArchiveNo(state.world.characters);
+    const stacked = state.characterStack;
+    const pileSize = characterPileSize();
+    const piles = [];
+    if (stacked) {
+      for (let index = 0; index < characters.length; index += pileSize) {
+        piles.push(renderCharacterPile(characters.slice(index, index + pileSize), piles.length, index));
+      }
+    }
+    const grid = stacked
+      ? `<div class="archive-grid character-archive-grid is-stacked">${piles.join('')}</div>`
+      : `<div class="archive-grid">${characters.map((character, index) => safeSection(`人物 ${character && character.id ? character.id : index}`, () => renderArchiveCard(character, index))).join('')}</div>`;
     return page(`
       ${pageHeader({
         index: 'II',
         kicker: 'PERSONAE · 人物档案',
         title: '人物档案',
-        lede: `共收录 ${characters.length} 位非常规职业者。点击任意卷宗拆封，人物之间的关联会在档案底部互相回指。`,
+        lede: `共收录 ${characters.length} 位非常规职业者。人物按档案编号排序；每 ${pileSize} 份可叠成一摞，悬停展开。`,
         actions: `<a class="btn btn-ghost" href="#/relationships">关系总览</a>${addButton('characters', '新增人物')}`
       })}
       <div class="archive-toolbar">
         <span class="stamp-chip">已入档 ${characters.length} 位</span>
-        <p>编号依入档顺序发放，允许空号；缺失编号视为已佚或封存。</p>
+        <button type="button" class="btn btn-ghost archive-stack-toggle" data-toggle-character-stack>${stacked ? '改为平铺显示' : '改为堆叠显示'}</button>
+        <p>${stacked ? `当前每 ${pileSize} 份为一叠，悬停卡堆自动展开；编号顺序固定。` : '当前为平铺显示，卡片按编号顺序排列。'}</p>
       </div>
-      ${characters.length ? `<div class="archive-grid">${characters.map((character, index) => safeSection(`人物 ${character && character.id ? character.id : index}`, () => renderArchiveCard(character, index))).join('')}</div>` : emptyState('人物档案室是空的', '这里还没有任何入档者。开启编辑模式，或从数据管理恢复示例档案。', addButton('characters', '新增人物'))}
+      ${characters.length ? grid : emptyState('人物档案室是空的', '这里还没有任何入档者。开启编辑模式，或从数据管理恢复网页现有内容。', addButton('characters', '新增人物'))}
     `, 'page--list');
   }
 
@@ -3674,6 +4009,7 @@
   function renderDataPage() {
     const world = state.world;
     const counts = worldCounts(world);
+    const seedCounts = worldCounts(window.ARCHIVE_SEED_WORLD || emptyWorld());
     const json = JSON.stringify(redactedWorld(world), null, 2);
     const bytes = storageBytes();
     const statItems = [
@@ -3749,9 +4085,9 @@
 
         <article class="data-card">
           <p class="card-kicker">RESTORE · 恢复</p>
-          <h3>恢复内置示例档案</h3>
-          <p>用初始的三位人物、十则 UST 事件、三方势力、四个星系与六颗星球重新填满档案室。当前内容会被覆盖。请先导出你没有备份过的内容。</p>
-          <button type="button" class="btn btn-ghost" data-action="data-reset">${ICONS.seal}<span>恢复示例数据</span></button>
+          <h3>恢复网页现有内容</h3>
+          <p>用当前网页内置的最新内容恢复档案室：${seedCounts.characters} 位人物、${seedCounts.events} 则 UST 事件、${seedCounts.factions} 方势力、${seedCounts.galaxies} 个星系、${seedCounts.planets} 颗星球。数据会随网页内置档案更新而更新。当前内容会被覆盖，请先导出你没有备份过的内容。</p>
+          <button type="button" class="btn btn-ghost" data-action="data-reset">${ICONS.seal}<span>恢复网页现有内容</span></button>
         </article>
 
         <article class="data-card data-card--danger">
@@ -5505,6 +5841,7 @@
       console.error(`[档案渲染] 路由 ${state.route.name} 渲染失败`, error);
       els.app.innerHTML = renderFailurePage(state.route.name, error);
     }
+    enhanceDetailContext();
     syncChrome();
     hideTermTooltip();
     if (state.route.name === 'timeline') applyTimelineFilters();
@@ -6320,6 +6657,33 @@
     });
   }
 
+  function bindArchiveLayoutEvents() {
+    document.addEventListener('change', (event) => {
+      const select = event.target.closest('[data-featured-slot]');
+      if (!select) return;
+      const all = charactersByArchiveNo(state.world.characters);
+      const current = featuredCharacters(all).map((character) => character.id);
+      const slot = Number(select.dataset.featuredSlot);
+      const id = select.value;
+      if (!id || !Number.isInteger(slot)) return;
+      const existing = current.indexOf(id);
+      if (existing >= 0 && existing !== slot) current[existing] = current[slot];
+      current[slot] = id;
+      saveFeaturedIds(current);
+      render();
+      notify('卷首展示人物已更新。', 'ok');
+    });
+    document.addEventListener('click', (event) => {
+      const toggle = event.target.closest('[data-toggle-character-stack]');
+      if (!toggle) return;
+      event.preventDefault();
+      saveCharacterStack(!state.characterStack);
+      render();
+      notify(state.characterStack ? '人物档案已改为堆叠显示。' : '人物档案已改为平铺显示。', 'ok');
+    });
+  }
+
+
   function bindGlobalEvents() {
     window.addEventListener('hashchange', () => {
       render();
@@ -6357,6 +6721,10 @@
     bindUnlockEvents();
     bindSearchAndTagEvents();
     bindRelationTypeEvents();
+    bindArchiveLayoutEvents();
+    window.addEventListener('archive-theme-changed', () => {
+      if (state.route && state.route.name === 'characters') render();
+    });
 
     document.addEventListener('click', (event) => {
       const editor = document.getElementById('editorDrawer');
@@ -6377,6 +6745,8 @@
     state.displaySettings = readDisplaySettings();
     state.fontSettings = readFontSettings();
     state.hudSettings = readHudSettings();
+    state.featuredIds = readFeaturedIds();
+    state.characterStack = readCharacterStack();
     applyHudSettings();
     applyDisplaySettings();
     loadLocalFonts();

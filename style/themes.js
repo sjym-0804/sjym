@@ -37,6 +37,30 @@ window.THEMES = [
     script: 'style/theme-candy.js',
     description: '二次元果冻玻璃 · 糖果渐变、3D 弹性与流光',
     preview: ['#1a1926', '#ff7eb3', '#00f5d4']
+  },
+  {
+    id: 'manga',
+    name: '黑白漫章',
+    file: 'style/theme-manga.css',
+    script: 'style/theme-manga.js',
+    description: '纯黑白漫画原稿 · 网点纸、分镜拼合与墨线纸叠',
+    preview: ['#e5e5e5', '#ffffff', '#000000']
+  },
+  {
+    id: 'evidence',
+    name: '刑侦悬疑',
+    file: 'style/theme-evidence.css',
+    script: 'style/theme-evidence.js',
+    description: '警局案件分析板 · 旧报纸、证物袋、线索红与放大镜',
+    preview: ['#171512', '#d4cbb3', '#b31b1b']
+  },
+  {
+    id: 'abyss',
+    name: '深渊低语',
+    file: 'style/theme-abyss.css',
+    script: 'style/theme-abyss.js',
+    description: '深海血肉 · 非欧几何、竖瞳凝视与 SAN 理智异变',
+    preview: ['#050505', '#3b0a0a', '#00ffcc']
   }
 ];
 
@@ -44,7 +68,7 @@ window.THEMES = [
   'use strict';
 
   const STORAGE_KEY = 'ui-theme';
-  const CACHE_VERSION = '20261128-21';
+  const CACHE_VERSION = '20261128-42';
   const DEFAULT_THEME = 'classic';
   const loadedScripts = new Set();
   let currentThemeId = DEFAULT_THEME;
@@ -121,6 +145,18 @@ window.THEMES = [
       loadedScripts.add(theme.id);
       return Promise.resolve();
     }
+    if (window.MangaTheme && theme.id === 'manga') {
+      loadedScripts.add(theme.id);
+      return Promise.resolve();
+    }
+    if (window.EvidenceTheme && theme.id === 'evidence') {
+      loadedScripts.add(theme.id);
+      return Promise.resolve();
+    }
+    if (window.AbyssTheme && theme.id === 'abyss') {
+      loadedScripts.add(theme.id);
+      return Promise.resolve();
+    }
     if (loadedScripts.has(theme.id)) return Promise.resolve();
     return new Promise((resolve, reject) => {
       const script = document.createElement('script');
@@ -166,29 +202,69 @@ window.THEMES = [
             window.ClassicTheme?.unmount?.();
             window.PixelTheme?.unmount?.();
             window.CandyTheme?.unmount?.();
+            window.MangaTheme?.unmount?.();
+            window.EvidenceTheme?.unmount?.();
+            window.AbyssTheme?.unmount?.();
             window.HUDTheme?.mount?.();
           } else if (requested.id === 'classic') {
             window.HUDTheme?.unmount?.();
             window.PixelTheme?.unmount?.();
             window.CandyTheme?.unmount?.();
+            window.MangaTheme?.unmount?.();
+            window.EvidenceTheme?.unmount?.();
+            window.AbyssTheme?.unmount?.();
             window.ClassicTheme?.mount?.();
           } else if (requested.id === 'pixel') {
             window.HUDTheme?.unmount?.();
             window.ClassicTheme?.unmount?.();
             window.CandyTheme?.unmount?.();
+            window.MangaTheme?.unmount?.();
+            window.EvidenceTheme?.unmount?.();
+            window.AbyssTheme?.unmount?.();
             window.PixelTheme?.mount?.();
           } else if (requested.id === 'candy') {
             window.HUDTheme?.unmount?.();
             window.ClassicTheme?.unmount?.();
             window.PixelTheme?.unmount?.();
+            window.MangaTheme?.unmount?.();
+            window.EvidenceTheme?.unmount?.();
+            window.AbyssTheme?.unmount?.();
             window.CandyTheme?.mount?.();
+          } else if (requested.id === 'manga') {
+            window.HUDTheme?.unmount?.();
+            window.ClassicTheme?.unmount?.();
+            window.PixelTheme?.unmount?.();
+            window.CandyTheme?.unmount?.();
+            window.EvidenceTheme?.unmount?.();
+            window.AbyssTheme?.unmount?.();
+            window.MangaTheme?.mount?.();
+          } else if (requested.id === 'evidence') {
+            window.HUDTheme?.unmount?.();
+            window.ClassicTheme?.unmount?.();
+            window.PixelTheme?.unmount?.();
+            window.CandyTheme?.unmount?.();
+            window.MangaTheme?.unmount?.();
+            window.AbyssTheme?.unmount?.();
+            window.EvidenceTheme?.mount?.();
+          } else if (requested.id === 'abyss') {
+            window.HUDTheme?.unmount?.();
+            window.ClassicTheme?.unmount?.();
+            window.PixelTheme?.unmount?.();
+            window.CandyTheme?.unmount?.();
+            window.MangaTheme?.unmount?.();
+            window.EvidenceTheme?.unmount?.();
+            window.AbyssTheme?.mount?.();
           }
         } else {
           window.HUDTheme?.unmount?.();
           window.ClassicTheme?.unmount?.();
           window.PixelTheme?.unmount?.();
           window.CandyTheme?.unmount?.();
+          window.MangaTheme?.unmount?.();
+          window.EvidenceTheme?.unmount?.();
+          window.AbyssTheme?.unmount?.();
         }
+        window.dispatchEvent(new CustomEvent('archive-theme-changed', { detail: { theme: requested.id } }));
         return requested;
       } catch (error) {
         console.error('[主题] 加载失败，回退到 classic。', error);
@@ -203,6 +279,7 @@ window.THEMES = [
             window.HUDTheme?.unmount?.();
             window.PixelTheme?.unmount?.();
             window.CandyTheme?.unmount?.();
+            window.MangaTheme?.unmount?.();
             window.ClassicTheme?.mount?.();
           } catch (fallbackError) {
             console.error('[主题] classic 主题也未能加载。', fallbackError);

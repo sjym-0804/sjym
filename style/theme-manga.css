@@ -1,0 +1,1266 @@
+
+
+:root[data-theme="manga"],
+html[data-theme="manga"] {
+  --manga-ink: #000000;
+  --manga-paper: #ffffff;
+  --manga-gray: #e5e5e5;
+  --manga-gray-dark: #e5e5e5;
+  --manga-line: #000000;
+  --manga-shadow: #000000;
+  --manga-paper-shadow: #e5e5e5;
+
+  --color-bg: var(--manga-gray);
+  --color-surface: var(--manga-paper);
+  --color-surface-2: var(--manga-gray);
+  --color-surface-3: #ffffff;
+  --color-paper: var(--manga-paper);
+  --color-paper-light: #ffffff;
+  --color-text: var(--manga-ink);
+  --color-text-2: #000000;
+  --color-text-muted: #000000;
+  --color-accent: #000000;
+  --color-accent-deep: #000000;
+  --color-accent-light: #000000;
+  --color-accent-2: #000000;
+  --color-accent-2-deep: #000000;
+  --color-accent-2-light: #000000;
+  --color-seal: #000000;
+  --color-highlight: #000000;
+  --color-moss: #000000;
+  --color-border: #000000;
+  --color-border-strong: #000000;
+  --color-border-soft: #e5e5e5;
+
+  --parchment: #ffffff;
+  --parchment-2: #e5e5e5;
+  --parchment-3: #ffffff;
+  --paper: #ffffff;
+  --paper-light: #ffffff;
+  --ink: #000000;
+  --ink-2: #000000;
+  --ink-3: #000000;
+  --wine: #000000;
+  --wine-deep: #000000;
+  --wine-light: #000000;
+  --gold: #000000;
+  --gold-deep: #000000;
+  --gold-light: #000000;
+  --highlight: #000000;
+  --moss: #000000;
+  --line: #000000;
+  --line-strong: #000000;
+  --line-soft: #e5e5e5;
+
+  --font-heading: 'Arial Black', 'Noto Sans SC', 'PingFang SC', sans-serif;
+  --font-body: 'Songti SC', 'STSong', 'Noto Serif SC', 'SimSun', serif;
+  --font-archive: 'Songti SC', 'STSong', 'Noto Serif SC', 'SimSun', serif;
+  --font-timeline: 'Songti SC', 'STSong', 'Noto Serif SC', 'SimSun', serif;
+  --font-newspaper: 'Songti SC', 'STSong', 'Noto Serif SC', 'SimSun', serif;
+  --font-document: 'Songti SC', 'STSong', 'Noto Serif SC', 'SimSun', serif;
+  --font-ui: 'Arial Black', 'Noto Sans SC', 'PingFang SC', sans-serif;
+  --font-hand: 'Kaiti SC', 'KaiTi', 'STKaiti', serif;
+  --font-display: 'Arial Black', 'Noto Sans SC', sans-serif;
+
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+  --shadow-1: 3px 3px 0 #000000;
+  --shadow-2: 3px 3px 0 #000000, 6px 6px 0 #ffffff, 9px 9px 0 #000000;
+  --border-width: 2px;
+  --border-style: solid;
+  --border-color: #000000;
+  --texture-bg: none;
+  --texture-book: none;
+}
+
+html[data-theme="manga"] {
+  color-scheme: light;
+  background: var(--manga-gray);
+}
+
+html[data-theme="manga"] body {
+  color: var(--manga-ink);
+  background-color: var(--manga-gray);
+  background-image:
+    radial-gradient(#000000 0.7px, transparent 0.9px),
+    linear-gradient(90deg, transparent 0 98%, #000000 98% 100%);
+  background-size: 5px 5px, 100% 100%;
+  font-family: var(--font-body);
+  font-size: 1.04rem;
+  line-height: 1.82;
+  -webkit-font-smoothing: none;
+  text-rendering: optimizeSpeed;
+}
+
+html[data-theme="manga"] *,
+html[data-theme="manga"] *::before,
+html[data-theme="manga"] *::after {
+  border-radius: 0 !important;
+  box-sizing: border-box;
+}
+
+html[data-theme="manga"] ::selection {
+  color: #ffffff;
+  background: #000000;
+}
+
+html[data-theme="manga"] a,
+html[data-theme="manga"] a:hover,
+html[data-theme="manga"] a:focus-visible {
+  color: #000000;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
+html[data-theme="manga"] h1,
+html[data-theme="manga"] h2,
+html[data-theme="manga"] h3,
+html[data-theme="manga"] h4,
+html[data-theme="manga"] h5,
+html[data-theme="manga"] .section-title,
+html[data-theme="manga"] .page-title,
+html[data-theme="manga"] .brand-title,
+html[data-theme="manga"] .sheet-name {
+  color: #000000;
+  font-family: var(--font-heading);
+  font-weight: 900;
+  line-height: 1.06;
+  letter-spacing: -0.045em;
+  text-transform: uppercase;
+}
+
+html[data-theme="manga"] h1 {
+  font-size: clamp(2.3rem, 6vw, 5.4rem);
+}
+
+html[data-theme="manga"] h2 {
+  font-size: clamp(1.6rem, 3.2vw, 2.6rem);
+}
+
+html[data-theme="manga"] h3,
+html[data-theme="manga"] h4 {
+  font-size: 1.02rem;
+  letter-spacing: -0.02em;
+}
+
+html[data-theme="manga"] p,
+html[data-theme="manga"] li,
+html[data-theme="manga"] dd,
+html[data-theme="manga"] td {
+  color: #000000;
+  line-height: 1.82;
+}
+
+html[data-theme="manga"] .kicker,
+html[data-theme="manga"] .eyebrow,
+html[data-theme="manga"] .section-note,
+html[data-theme="manga"] .page-lede,
+html[data-theme="manga"] .muted,
+html[data-theme="manga"] small {
+  color: #000000;
+  font-family: var(--font-ui);
+}
+
+html[data-theme="manga"] .kicker {
+  color: #000000;
+  font-family: var(--font-ui);
+  font-size: 0.62rem;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+}
+
+
+
+html[data-theme="manga"] .book {
+  position: relative;
+  z-index: 1;
+  background: #ffffff;
+  background-image:
+    radial-gradient(#000000 0.6px, transparent 0.8px),
+    linear-gradient(90deg, transparent 0 99.6%, #000000 99.6% 100%);
+  background-size: 6px 6px, 100% 100%;
+  border: 3px solid #000000;
+  outline: 1px solid #000000;
+  outline-offset: 5px;
+  box-shadow:
+    7px 7px 0 #000000,
+    14px 14px 0 #ffffff,
+    17px 17px 0 #000000,
+    24px 24px 0 rgba(0, 0, 0, 0.18);
+}
+
+html[data-theme="manga"] .book::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    90deg,
+    transparent 0 46%,
+    #000000 46% 46.18%,
+    transparent 46.18% 53.82%,
+    #000000 53.82% 54%,
+    transparent 54% 100%
+  );
+  opacity: 0.04;
+}
+
+html[data-theme="manga"] .book::after {
+  content: 'MANGA / ORIGINAL / DO NOT COPY';
+  position: absolute;
+  top: 13px;
+  right: 18px;
+  color: rgba(0, 0, 0, 0.42);
+  font-family: var(--font-ui);
+  font-size: 0.48rem;
+  letter-spacing: 0.16em;
+  pointer-events: none;
+  transform: rotate(1deg);
+}
+
+html[data-theme="manga"] .page {
+  position: relative;
+  background: #ffffff;
+}
+
+html[data-theme="manga"] .page::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background-image:
+    radial-gradient(rgba(0, 0, 0, 0.2) 0.8px, transparent 0.9px),
+    linear-gradient(90deg, transparent 49.8%, rgba(0, 0, 0, 0.045) 49.8% 50.2%, transparent 50.2%),
+    linear-gradient(0deg, transparent 49.8%, rgba(0, 0, 0, 0.035) 49.8% 50.2%, transparent 50.2%);
+  background-size: 7px 7px, 100% 100%, 100% 100%;
+  opacity: 0.8;
+}
+
+html[data-theme="manga"] .page > * {
+  position: relative;
+  z-index: 1;
+}
+
+html[data-theme="manga"] .page-frame {
+  border: 1px solid #000000;
+}
+
+html[data-theme="manga"] .masthead {
+  position: relative;
+  padding-bottom: 16px;
+  border-bottom: 5px solid #000000;
+}
+
+html[data-theme="manga"] .masthead::after {
+  content: '第一章 · 卷首';
+  position: absolute;
+  left: 0;
+  bottom: -14px;
+  padding: 1px 8px;
+  color: #ffffff;
+  background: #000000;
+  font-family: var(--font-ui);
+  font-size: 0.55rem;
+  letter-spacing: 0.12em;
+}
+
+html[data-theme="manga"] .site-title {
+  font-size: clamp(2.4rem, 7vw, 7rem);
+  line-height: 0.9;
+  letter-spacing: -0.075em;
+  text-wrap: balance;
+}
+
+html[data-theme="manga"] .site-title a {
+  text-decoration: none;
+}
+
+html[data-theme="manga"] .site-title a:hover {
+  color: #ffffff;
+  background-color: #000000;
+}
+
+html[data-theme="manga"] .site-tagline {
+  max-width: 34rem;
+  font-family: var(--font-hand);
+  font-size: 0.92rem;
+  font-style: italic;
+}
+
+html[data-theme="manga"] .masthead-tools button,
+html[data-theme="manga"] .display-toggle,
+html[data-theme="manga"] .edit-toggle {
+  color: #000000;
+  background: #ffffff;
+  border: 2px solid #000000;
+  box-shadow: 3px 3px 0 #000000;
+  font-family: var(--font-ui);
+  font-size: 0.6rem;
+  font-weight: 900;
+}
+
+html[data-theme="manga"] .masthead-tools button:hover,
+html[data-theme="manga"] .display-toggle:hover,
+html[data-theme="manga"] .edit-toggle:hover {
+  color: #ffffff;
+  background: #000000;
+  box-shadow: 5px 5px 0 #e5e5e5;
+}
+
+
+html[data-theme="manga"] .global-search {
+  background: #ffffff;
+  border: 2px solid #000000;
+  box-shadow: 4px 4px 0 #000000;
+}
+
+html[data-theme="manga"] .global-search input {
+  color: #000000;
+  background: transparent;
+  border: 0;
+  font-family: var(--font-body);
+}
+
+html[data-theme="manga"] .global-search-submit {
+  color: #ffffff;
+  background: #000000;
+  border: 0;
+  font-family: var(--font-ui);
+  font-size: 0.62rem;
+  font-weight: 900;
+}
+
+html[data-theme="manga"] .ribbon-nav {
+  border-top: 2px solid #000000;
+  border-bottom: 2px solid #000000;
+}
+
+html[data-theme="manga"] .nav-tab {
+  color: #000000;
+  background: #ffffff;
+  border-right: 1px solid #000000;
+  font-family: var(--font-ui);
+  font-size: 0.58rem;
+  font-weight: 900;
+  letter-spacing: 0.03em;
+}
+
+html[data-theme="manga"] .nav-tab:hover,
+html[data-theme="manga"] .nav-tab.is-active {
+  color: #ffffff;
+  background: #000000;
+  transform: translateY(-2px);
+  box-shadow: 3px 3px 0 #e5e5e5;
+}
+
+html[data-theme="manga"] .nav-tab .nav-index {
+  color: inherit;
+  border-right: 1px solid currentColor;
+}
+
+
+
+html[data-theme="manga"] .archive-card,
+html[data-theme="manga"] .record,
+html[data-theme="manga"] .timeline-card,
+html[data-theme="manga"] .chrono-card,
+html[data-theme="manga"] .document-card,
+html[data-theme="manga"] .mission-card,
+html[data-theme="manga"] .faction-card,
+html[data-theme="manga"] .galaxy-card,
+html[data-theme="manga"] .data-card,
+html[data-theme="manga"] .hero-seal-card,
+html[data-theme="manga"] .interviewer-bag,
+html[data-theme="manga"] .archive-purpose,
+html[data-theme="manga"] .stack-card,
+html[data-theme="manga"] .term-entry,
+html[data-theme="manga"] .overview-block,
+html[data-theme="manga"] .pullquote,
+html[data-theme="manga"] .detail-section,
+html[data-theme="manga"] .profile-layout,
+html[data-theme="manga"] .appearance-chapter,
+html[data-theme="manga"] .if-chapter,
+html[data-theme="manga"] .past-chapter,
+html[data-theme="manga"] .unlock-chapter,
+html[data-theme="manga"] .relationship-section,
+html[data-theme="manga"] .relation-grid,
+html[data-theme="manga"] .dossier-cover,
+html[data-theme="manga"] .geo-galaxy,
+html[data-theme="manga"] .geo-planet,
+html[data-theme="manga"] .geo-location {
+  position: relative;
+  background-color: #ffffff;
+  background-image:
+    radial-gradient(rgba(0, 0, 0, 0.16) 0.7px, transparent 0.9px),
+    linear-gradient(180deg, transparent 0 82%, rgba(0, 0, 0, 0.035) 82% 82.4%, transparent 82.4%),
+    linear-gradient(90deg, transparent 49.7%, rgba(0, 0, 0, 0.035) 49.7% 50%, transparent 50%);
+  background-size: 6px 6px, 100% 100%, 100% 100%;
+  border: 3px solid #000000;
+  box-shadow:
+    4px 4px 0 #000000,
+    8px 8px 0 #ffffff,
+    11px 11px 0 #000000;
+  transform: rotate(-0.35deg);
+  transition:
+    transform 0.22s cubic-bezier(0.8, 0, 0.2, 1),
+    box-shadow 0.2s steps(3, end);
+}
+
+html[data-theme="manga"] .archive-card:nth-child(even),
+html[data-theme="manga"] .chrono-card:nth-child(even),
+html[data-theme="manga"] .mission-card:nth-child(even),
+html[data-theme="manga"] .faction-card:nth-child(even),
+html[data-theme="manga"] .overview-block:nth-child(even) {
+  transform: rotate(0.45deg);
+}
+
+html[data-theme="manga"] .archive-card:hover,
+html[data-theme="manga"] .record:hover,
+html[data-theme="manga"] .timeline-card:hover,
+html[data-theme="manga"] .chrono-card:hover,
+html[data-theme="manga"] .document-card:hover,
+html[data-theme="manga"] .mission-card:hover,
+html[data-theme="manga"] .faction-card:hover,
+html[data-theme="manga"] .galaxy-card:hover,
+html[data-theme="manga"] .data-card:hover,
+html[data-theme="manga"] .stack-card:hover,
+html[data-theme="manga"] .term-entry:hover,
+html[data-theme="manga"] .overview-block:hover,
+html[data-theme="manga"] .detail-section:hover {
+  z-index: 8;
+  transform: rotate(1.5deg) translateY(-3px);
+  box-shadow:
+    7px 8px 0 #000000,
+    12px 13px 0 #ffffff,
+    16px 17px 0 #000000;
+}
+
+html[data-theme="manga"] .stack-card {
+  transform: translate(var(--tx, 0), var(--ty, 0)) rotate(var(--rot, 0deg));
+}
+
+html[data-theme="manga"] .deck .stack-card:hover {
+  transform: translate(var(--tx, 0), calc(var(--ty, 0px) - 3px)) rotate(var(--rot, 0deg)) rotateZ(1.5deg);
+}
+
+
+html[data-theme="manga"] .tag,
+html[data-theme="manga"] .tag-row span,
+html[data-theme="manga"] .tag-row a,
+html[data-theme="manga"] .tag-list span,
+html[data-theme="manga"] .stamp-chip {
+  color: #000000;
+  background: #ffffff;
+  border: 2px solid #000000;
+  box-shadow: 3px 3px 0 #000000;
+  clip-path: polygon(0 3px, 3px 0, 100% 0, 100% calc(100% - 3px), calc(100% - 3px) 100%, 0 100%);
+  font-family: var(--font-ui);
+  font-size: 0.66rem;
+  font-weight: 900;
+}
+
+html[data-theme="manga"] .tag:hover,
+html[data-theme="manga"] .tag-row span:hover {
+  color: #ffffff;
+  background: #000000;
+  transform: rotate(-1deg) translateY(-1px);
+}
+
+
+html[data-theme="manga"] .btn,
+html[data-theme="manga"] button,
+html[data-theme="manga"] .text-link {
+  color: #000000;
+  background: #ffffff;
+  border: 2px solid #000000;
+  box-shadow: 4px 4px 0 #000000;
+  font-family: var(--font-ui);
+  font-size: 0.64rem;
+  font-weight: 900;
+  transition: transform 0.16s cubic-bezier(0.8, 0, 0.2, 1), box-shadow 0.16s steps(2, end);
+}
+
+html[data-theme="manga"] .btn:hover,
+html[data-theme="manga"] button:hover,
+html[data-theme="manga"] .text-link:hover {
+  color: #ffffff;
+  background: #000000;
+  box-shadow: 2px 2px 0 #e5e5e5;
+  transform: translate(2px, 2px);
+}
+
+html[data-theme="manga"] .btn:active,
+html[data-theme="manga"] button:active {
+  transform: translate(4px, 4px);
+  box-shadow: 0 0 0 #000000;
+}
+
+html[data-theme="manga"] .btn-primary {
+  color: #ffffff;
+  background: #000000;
+}
+
+html[data-theme="manga"] input,
+html[data-theme="manga"] textarea,
+html[data-theme="manga"] select {
+  color: #000000;
+  background: #ffffff;
+  border: 2px solid #000000;
+  box-shadow: 3px 3px 0 #000000;
+  font-family: var(--font-body);
+}
+
+
+
+html[data-theme="manga"] .chrono-rows::before,
+html[data-theme="manga"] .timeline-line {
+  width: 3px;
+  background: repeating-linear-gradient(180deg, #000000 0 7px, transparent 7px 14px);
+}
+
+html[data-theme="manga"] .chrono-node {
+  width: 15px;
+  height: 15px;
+  background: #000000;
+  border: 3px solid #ffffff;
+  box-shadow: 0 0 0 2px #000000;
+  border-radius: 0;
+}
+
+html[data-theme="manga"] .chrono-card {
+  transform: rotate(-0.5deg);
+}
+
+html[data-theme="manga"] .chrono-card::before {
+  content: '';
+  position: absolute;
+  top: -7px;
+  left: 18px;
+  width: 42px;
+  height: 14px;
+  background: repeating-linear-gradient(90deg, #000000 0 4px, transparent 4px 8px);
+  transform: rotate(-4deg);
+}
+
+html[data-theme="manga"] .faction-card {
+  min-height: 280px;
+}
+
+html[data-theme="manga"] .faction-card::before {
+  content: 'WANTED';
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  translate: -50% 0;
+  color: #000000;
+  font-family: var(--font-heading);
+  font-size: 1.4rem;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  opacity: 0.14;
+}
+
+html[data-theme="manga"] .faction-card .faction-emblem,
+html[data-theme="manga"] .faction-card svg {
+  filter: grayscale(1) contrast(2);
+  border: 3px solid #000000;
+  background: #ffffff;
+}
+
+html[data-theme="manga"] .faction-card::after {
+  content: '悬赏 / BOUNTY';
+  position: absolute;
+  right: 14px;
+  bottom: 13px;
+  padding: 2px 7px;
+  color: #ffffff;
+  background: #000000;
+  font-family: var(--font-ui);
+  font-size: 0.5rem;
+  transform: rotate(-5deg);
+}
+
+html[data-theme="manga"] .geo-tree {
+  padding: 18px;
+  background: #ffffff;
+  border: 3px solid #000000;
+  box-shadow: 6px 6px 0 #000000;
+}
+
+html[data-theme="manga"] .geo-galaxy {
+  background: #ffffff;
+  clip-path: polygon(0 5px, 5px 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%);
+}
+
+html[data-theme="manga"] .geo-galaxy-summary,
+html[data-theme="manga"] .geo-planet-summary {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  transform: none;
+}
+
+html[data-theme="manga"] .galaxy-code,
+html[data-theme="manga"] .planet-code,
+html[data-theme="manga"] .geo-location-code {
+  color: #ffffff;
+  background: #000000;
+  border: 0;
+  font-family: var(--font-ui);
+  font-weight: 900;
+}
+
+html[data-theme="manga"] .geo-planet {
+  width: min(86%, 620px);
+  margin-left: 28px;
+  background: #ffffff;
+  clip-path: polygon(0 4px, 6px 0, 100% 0, 100% 100%, 0 calc(100% - 8px));
+}
+
+html[data-theme="manga"] .geo-location-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+html[data-theme="manga"] .geo-location {
+  flex: 0 1 46%;
+  min-width: 150px;
+  padding: 9px 12px;
+  background: #ffffff;
+  border: 2px solid #000000;
+  box-shadow: 3px 3px 0 #000000;
+  transform: rotate(-0.8deg);
+}
+
+html[data-theme="manga"] .geo-location:nth-child(even) {
+  transform: rotate(0.8deg);
+}
+
+html[data-theme="manga"] .geo-galaxy[open] > .geo-galaxy-body,
+html[data-theme="manga"] .geo-planet[open] > .geo-planet-body {
+  animation: manga-sheet-drop 0.28s cubic-bezier(0.8, 0, 0.2, 1) both;
+}
+
+html[data-theme="manga"] .relationship-graph {
+  background: #ffffff;
+  border: 3px solid #000000;
+  box-shadow: 6px 6px 0 #000000;
+}
+
+html[data-theme="manga"] .relationship-edge {
+  stroke: #000000;
+  stroke-width: 2.4;
+  stroke-dasharray: 3 3;
+  filter: none;
+}
+
+html[data-theme="manga"] .graph-node-disc {
+  color: #ffffff;
+  background: #000000;
+  border: 3px solid #ffffff;
+  box-shadow: 3px 3px 0 #e5e5e5;
+  border-radius: 0;
+}
+
+html[data-theme="manga"] .graph-node:hover .graph-node-disc {
+  background: #ffffff;
+  color: #000000;
+  border-color: #000000;
+}
+
+
+
+html[data-theme="manga"] .dossier-sheet {
+  display: grid;
+  grid-template-columns: minmax(230px, 0.32fr) minmax(0, 1fr) minmax(220px, 0.28fr);
+  gap: 24px;
+  align-items: start;
+  padding: 18px;
+  background: #ffffff;
+  border: 3px solid #000000;
+  box-shadow: 5px 5px 0 #000000;
+}
+
+html[data-theme="manga"] .dossier-sheet > .avatar-file-mark,
+html[data-theme="manga"] .dossier-sheet > .sheet-head,
+html[data-theme="manga"] .dossier-sheet > .unlock-chapter,
+html[data-theme="manga"] .dossier-sheet > .relationship-section,
+html[data-theme="manga"] .dossier-sheet > .relation-grid,
+html[data-theme="manga"] .dossier-sheet > .sheet-foot {
+  grid-column: 1 / -1;
+}
+
+html[data-theme="manga"] .manga-col-left,
+html[data-theme="manga"] .manga-col-center,
+html[data-theme="manga"] .manga-col-right {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  min-width: 0;
+}
+
+html[data-theme="manga"] .manga-col-left {
+  grid-column: 1;
+}
+
+html[data-theme="manga"] .manga-col-center {
+  grid-column: 2;
+}
+
+html[data-theme="manga"] .manga-col-right {
+  grid-column: 3;
+}
+
+html[data-theme="manga"] .dossier-cover {
+  background: #ffffff;
+  border: 4px solid #000000;
+  box-shadow: 8px 8px 0 #000000, 16px 16px 0 #e5e5e5;
+  clip-path: polygon(0 10px, 12px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%);
+}
+
+html[data-theme="manga"] .dossier-cover::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(#000 0.8px, transparent 1px);
+  background-size: 7px 7px;
+  opacity: 0.06;
+}
+
+html[data-theme="manga"] .dossier-cover .cover-content {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  transform: none;
+}
+
+html[data-theme="manga"] .dossier-cover .dossier-name {
+  color: #000000;
+  font-family: var(--font-heading);
+  font-size: clamp(3.2rem, 8vw, 8rem);
+  font-weight: 900;
+  line-height: 0.82;
+  letter-spacing: -0.09em;
+  text-transform: uppercase;
+  transition: color 0.14s steps(2, end), background-color 0.14s steps(2, end);
+}
+
+html[data-theme="manga"] .dossier-cover .dossier-name:hover {
+  color: #ffffff;
+  background: #000000;
+}
+
+html[data-theme="manga"] .dossier-cover .cover-content::after {
+  content: '机密 / CLASSIFIED';
+  color: #ffffff;
+  background: #000000;
+  border: 0;
+  box-shadow: 4px 4px 0 #e5e5e5;
+  font-family: var(--font-ui);
+  font-size: 0.52rem;
+  font-weight: 900;
+  transform: rotate(-5deg);
+}
+
+html[data-theme="manga"] .dossier-sheet .profile-main {
+  padding: 18px 22px;
+}
+
+html[data-theme="manga"] .dossier-sheet .prose {
+  color: #000000;
+  font-family: var(--font-body);
+  line-height: 1.95;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+html[data-theme="manga"] .dossier-sheet .prose p {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+html[data-theme="manga"] .dossier-sheet .detail-heading::before {
+  content: '// ';
+}
+
+html[data-theme="manga"] .highlight-red {
+  color: #ffffff;
+  background: #000000;
+  border: 0;
+  padding: 0 3px;
+  box-decoration-break: clone;
+}
+
+html[data-theme="manga"] .meta-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+html[data-theme="manga"] .meta-grid > div {
+  min-width: 0;
+  padding: 6px 8px;
+  border-right: 1px solid #000000;
+  border-bottom: 1px solid #000000;
+}
+
+html[data-theme="manga"] .meta-grid b,
+html[data-theme="manga"] .meta-grid span {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+html[data-theme="manga"] .meta-grid b {
+  font-family: var(--font-body);
+  font-size: 0.84rem;
+}
+
+html[data-theme="manga"] .meta-grid span {
+  font-family: var(--font-ui);
+  font-size: 0.54rem;
+  font-weight: 900;
+}
+
+
+html[data-theme="manga"] .dossier-sheet .detail-section,
+html[data-theme="manga"] .dossier-sheet .profile-layout,
+html[data-theme="manga"] .dossier-sheet .appearance-chapter,
+html[data-theme="manga"] .dossier-sheet .past-chapter,
+html[data-theme="manga"] .dossier-sheet .if-chapter {
+  clip-path: none;
+  overflow: visible;
+  padding-bottom: 28px;
+}
+
+html[data-theme="manga"] .dossier-sheet .detail-section::before,
+html[data-theme="manga"] .dossier-sheet .profile-layout::before,
+html[data-theme="manga"] .dossier-sheet .appearance-chapter::before,
+html[data-theme="manga"] .dossier-sheet .past-chapter::before,
+html[data-theme="manga"] .dossier-sheet .if-chapter::before {
+  content: none;
+  display: none;
+}
+
+html[data-theme="manga"] .dossier-sheet .detail-section > *,
+html[data-theme="manga"] .dossier-sheet .profile-layout > *,
+html[data-theme="manga"] .dossier-sheet .appearance-chapter > *,
+html[data-theme="manga"] .dossier-sheet .past-chapter > *,
+html[data-theme="manga"] .dossier-sheet .if-chapter > * {
+  position: relative;
+  z-index: 2;
+}
+
+
+html[data-theme="manga"] .unlock-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  perspective: 1000px;
+}
+
+html[data-theme="manga"] .unlock-stage {
+  min-height: 150px;
+  padding: 18px;
+  background: #ffffff;
+  border: 3px solid #000000;
+  box-shadow: 5px 5px 0 #000000, 9px 9px 0 #ffffff, 12px 12px 0 #000000;
+  transform-style: preserve-3d;
+  backface-visibility: hidden;
+  transition: transform 0.42s cubic-bezier(0.8, 0, 0.2, 1);
+}
+
+html[data-theme="manga"] .unlock-stage.is-locked,
+html[data-theme="manga"] .unlock-stage.is-next {
+  background:
+    radial-gradient(rgba(0, 0, 0, 0.18) 0.9px, transparent 1.1px),
+    #ffffff;
+  background-size: 6px 6px;
+}
+
+html[data-theme="manga"] .unlock-stage.is-locked::after,
+html[data-theme="manga"] .unlock-stage.is-next::after {
+  content: '???';
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #ffffff;
+  background: #000000;
+  font-family: var(--font-heading);
+  font-size: 2rem;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  z-index: 4;
+  pointer-events: none;
+}
+
+html[data-theme="manga"] .unlock-stage.is-unsealing {
+  animation: manga-card-flip 0.44s cubic-bezier(0.8, 0, 0.2, 1) 1;
+}
+
+html[data-theme="manga"] .unlock-stage.is-unlocked {
+  animation: manga-card-reveal 0.35s steps(3, end) 1 both;
+  box-shadow: 5px 5px 0 #000000, 10px 10px 0 #e5e5e5;
+}
+
+html[data-theme="manga"] .unlock-seal {
+  background: #ffffff;
+  border: 2px solid #000000;
+  box-shadow: 3px 3px 0 #000000;
+}
+
+html[data-theme="manga"] .unlock-wax {
+  color: #ffffff;
+  background: #000000;
+  border: 2px solid #ffffff;
+  box-shadow: 3px 3px 0 #e5e5e5;
+}
+
+
+html[data-theme="manga"] .soul-painting-card .painting-frame {
+  border: 10px solid #000000;
+  background: #ffffff;
+  box-shadow: 6px 6px 0 #e5e5e5;
+  transform: rotate(-0.8deg);
+}
+
+html[data-theme="manga"] .soul-painting-card .painting-frame::before,
+html[data-theme="manga"] .soul-painting-card .painting-frame::after {
+  content: '';
+  position: absolute;
+  z-index: 7;
+  width: 72px;
+  height: 19px;
+  background: repeating-linear-gradient(90deg, #000000 0 8px, #ffffff 8px 11px);
+  opacity: 0.9;
+  pointer-events: none;
+}
+
+html[data-theme="manga"] .soul-painting-card .painting-frame::before {
+  top: -10px;
+  left: -18px;
+  transform: rotate(-38deg);
+}
+
+html[data-theme="manga"] .soul-painting-card .painting-frame::after {
+  right: -18px;
+  bottom: -10px;
+  transform: rotate(-38deg);
+}
+
+html[data-theme="manga"] .soul-painting-card .painting-canvas {
+  background: #ffffff;
+  border: 2px solid #000000;
+}
+
+html[data-theme="manga"] .soul-painting-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+html[data-theme="manga"] .soul-painting-card .painting-frame {
+  width: 100%;
+  min-height: 190px;
+}
+
+html[data-theme="manga"] .soul-painting-card .painting-caption {
+  order: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  width: 100%;
+}
+
+html[data-theme="manga"] .soul-painting-card .painting-title {
+  margin: 0;
+  color: #000000;
+  font-family: var(--font-heading);
+  font-size: 0.9rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+html[data-theme="manga"] .soul-painting-card .painting-painter,
+html[data-theme="manga"] .soul-painting-card .painting-note {
+  margin: 0;
+  color: #000000;
+  font-family: var(--font-body);
+  font-size: 0.72rem;
+  line-height: 1.6;
+}
+
+html[data-theme="manga"] .exclusive-game-card {
+  background: #ffffff;
+  border: 3px solid #000000;
+}
+
+html[data-theme="manga"] .game-progress {
+  height: 18px;
+  padding: 3px;
+  background: #ffffff;
+  border: 2px solid #000000;
+  box-shadow: 2px 2px 0 #000000;
+}
+
+html[data-theme="manga"] .game-progress span {
+  height: 100%;
+  background:
+    repeating-linear-gradient(90deg, #000000 0 8px, transparent 8px 12px),
+    #000000;
+  clip-path: polygon(0 40%, 8% 0, 18% 72%, 28% 18%, 38% 100%, 48% 34%, 58% 82%, 68% 8%, 78% 64%, 88% 22%, 100% 55%, 100% 100%, 0 100%);
+}
+
+html[data-theme="manga"] .game-progress span::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  top: -7px;
+  width: 5px;
+  height: 30px;
+  background: #000000;
+}
+
+html[data-theme="manga"] .skill-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+html[data-theme="manga"] .skill-card {
+  flex: 1 1 100%;
+  padding: 10px 12px;
+  background: #ffffff;
+  border: 2px solid #000000;
+  box-shadow: 3px 3px 0 #000000;
+  rotate: -0.6deg;
+  transition: rotate 0.25s cubic-bezier(0.8, 0, 0.2, 1), translate 0.25s cubic-bezier(0.8, 0, 0.2, 1);
+}
+
+html[data-theme="manga"] .skill-card:nth-child(even) {
+  rotate: 0.8deg;
+}
+
+html[data-theme="manga"] .skill-card:hover {
+  rotate: -2.2deg;
+  translate: 0 -3px;
+  box-shadow: 5px 5px 0 #000000;
+}
+
+
+html[data-theme="manga"] .term-tooltip {
+  color: #000000;
+  background: #ffffff;
+  border: 3px solid #000000;
+  box-shadow: 5px 5px 0 #000000;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 12px 100%, 0 calc(100% - 12px));
+}
+
+html[data-theme="manga"] .document-letter,
+html[data-theme="manga"] .document-flat,
+html[data-theme="manga"] .mission-sheet,
+html[data-theme="manga"] .letter-sheet,
+html[data-theme="manga"] .letter-paper {
+  color: #000000;
+  background: #ffffff;
+  border: 3px solid #000000;
+  box-shadow: 5px 5px 0 #000000;
+}
+
+html[data-theme="manga"] .document-prose p,
+html[data-theme="manga"] .letter-paper p,
+html[data-theme="manga"] .mission-sheet p {
+  color: #000000;
+}
+
+
+
+html[data-theme="manga"] .manga-panel {
+  animation: manga-slam 0.34s cubic-bezier(0.8, 0, 0.2, 1) backwards;
+  animation-delay: calc(var(--manga-index, 0) * 0.06s);
+}
+
+html[data-theme="manga"] .manga-flash {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  pointer-events: none;
+  background: #000000;
+  animation: manga-flash 0.22s steps(2, end) forwards;
+}
+
+html[data-theme="manga"] .manga-page-turn {
+  animation: manga-book-turn 0.52s cubic-bezier(0.8, 0, 0.2, 1) 1;
+  transform-origin: left center;
+}
+
+html[data-theme="manga"] .redacted-field {
+  color: #000000;
+  background: #ffffff;
+  border: 2px solid #000000;
+  box-shadow: 3px 3px 0 #000000;
+  clip-path: polygon(0 2px, 2px 0, 100% 0, 100% calc(100% - 2px), calc(100% - 2px) 100%, 0 100%);
+}
+
+html[data-theme="manga"] .redacted-bars,
+html[data-theme="manga"] .redacted-bars--static {
+  color: transparent;
+  background:
+    repeating-linear-gradient(90deg, #000000 0 3px, transparent 3px 6px),
+    #000000;
+  background-size: 100% 100%, 100% 100%;
+  box-shadow: inset 0 0 0 1px #000000;
+  clip-path: polygon(0 6%, 3% 0, 14% 5%, 29% 1%, 48% 4%, 63% 0, 82% 5%, 100% 2%, 98% 94%, 82% 100%, 61% 95%, 41% 100%, 22% 94%, 4% 98%);
+}
+
+html[data-theme="manga"] .redacted-field.is-revealed .redacted-bars {
+  animation: manga-eraser 0.36s steps(4, end) forwards;
+}
+
+html[data-theme="manga"] .interviewer-bag {
+  background: #ffffff;
+  border: 3px solid #000000;
+  box-shadow: 6px 6px 0 #000000;
+}
+
+html[data-theme="manga"] .interviewer-bag .archive-strap {
+  display: none;
+}
+
+html[data-theme="manga"] .interviewer-seal .wax-seal,
+html[data-theme="manga"] .wax-seal {
+  color: #ffffff;
+  background: #000000;
+  border: 3px solid #ffffff;
+  box-shadow: 4px 4px 0 #000000;
+  border-radius: 0;
+  filter: grayscale(1);
+}
+
+html[data-theme="manga"] .backup-reminder,
+html[data-theme="manga"] .local-notice,
+html[data-theme="manga"] .edit-banner,
+html[data-theme="manga"] .toast {
+  color: #000000;
+  background: #ffffff;
+  border: 2px solid #000000;
+  box-shadow: 4px 4px 0 #000000;
+}
+
+html[data-theme="manga"] .site-footer {
+  border-top: 4px solid #000000;
+}
+
+html[data-theme="manga"] ::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+
+html[data-theme="manga"] ::-webkit-scrollbar-track {
+  background: #ffffff;
+}
+
+html[data-theme="manga"] ::-webkit-scrollbar-thumb {
+  background: #000000;
+  border: 3px solid #ffffff;
+}
+
+@keyframes manga-slam {
+  0% { opacity: 0; transform: translate(-26px, -18px) rotate(-1.8deg); }
+  72% { opacity: 1; transform: translate(3px, 2px) rotate(0.5deg); }
+  100% { opacity: 1; transform: rotate(var(--manga-rest-rot, 0deg)); }
+}
+
+@keyframes manga-sheet-drop {
+  0% { opacity: 0; transform: translateY(-18px) rotate(-1deg); }
+  100% { opacity: 1; transform: translateY(0) rotate(0); }
+}
+
+@keyframes manga-card-flip {
+  0% { transform: rotateY(0deg); }
+  100% { transform: rotateY(180deg); }
+}
+
+@keyframes manga-card-reveal {
+  0% { transform: rotateY(180deg); }
+  100% { transform: rotateY(0deg); }
+}
+
+@keyframes manga-flash {
+  0% { opacity: 0; }
+  20% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@keyframes manga-book-turn {
+  0% { transform: perspective(1800px) rotateY(0deg); }
+  100% { transform: perspective(1800px) rotateY(-88deg); opacity: 0.2; }
+}
+
+@keyframes manga-eraser {
+  0% { clip-path: polygon(0 6%, 3% 0, 14% 5%, 29% 1%, 48% 4%, 63% 0, 82% 5%, 100% 2%, 98% 94%, 82% 100%, 61% 95%, 41% 100%, 22% 94%, 4% 98%); opacity: 1; }
+  100% { clip-path: polygon(0 100%, 100% 100%, 100% 100%, 0 100%); opacity: 0; }
+}
+
+@media (max-width: 1120px) {
+  html[data-theme="manga"] .dossier-sheet {
+    grid-template-columns: minmax(220px, 0.35fr) minmax(0, 1fr);
+  }
+
+  html[data-theme="manga"] .manga-col-right {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 900px) {
+  html[data-theme="manga"] .dossier-sheet {
+    grid-template-columns: 1fr;
+  }
+
+  html[data-theme="manga"] .manga-col-left,
+  html[data-theme="manga"] .manga-col-center,
+  html[data-theme="manga"] .manga-col-right {
+    grid-column: 1;
+  }
+
+  html[data-theme="manga"] .manga-col-right {
+    display: flex;
+  }
+
+  html[data-theme="manga"] .unlock-list {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 760px) {
+  html[data-theme="manga"] body {
+    font-size: 1rem;
+  }
+
+  html[data-theme="manga"] .site-title {
+    font-size: 2.2rem;
+  }
+
+  html[data-theme="manga"] .dossier-cover .dossier-name {
+    font-size: 3.2rem;
+  }
+
+  html[data-theme="manga"] .book {
+    box-shadow: 5px 5px 0 #000000, 10px 10px 0 #e5e5e5;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-theme="manga"] *,
+  html[data-theme="manga"] *::before,
+  html[data-theme="manga"] *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

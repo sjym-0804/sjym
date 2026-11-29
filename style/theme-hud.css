@@ -3418,6 +3418,48 @@ html[data-theme="hud"] .dossier-sheet .hud-col-left .superior-signature {
 }
 
 /* ==========================================================================
+   HUD INTERVIEWER INTERACTION FIX
+   封带 / 火漆 / 扫描层不能截获左侧绝密字段与“尝试拆封”按钮的指针。
+   ========================================================================== */
+
+html[data-theme="hud"] .interviewer-archive {
+  position: relative;
+  z-index: 8;
+  isolation: isolate;
+}
+
+html[data-theme="hud"] .interviewer-bag {
+  position: relative;
+  z-index: 9;
+}
+
+html[data-theme="hud"] .interviewer-bag .archive-strap,
+html[data-theme="hud"] .interviewer-bag .interviewer-seal,
+html[data-theme="hud"] .interviewer-bag::before,
+html[data-theme="hud"] .interviewer-bag::after,
+html[data-theme="hud"] .interviewer-bag .hud-scan,
+html[data-theme="hud"] .interviewer-bag .hud-corner-cluster {
+  pointer-events: none !important;
+}
+
+html[data-theme="hud"] .interviewer-bag .interviewer-copy {
+  position: relative;
+  z-index: 12;
+  pointer-events: auto;
+}
+
+html[data-theme="hud"] .interviewer-bag .interviewer-visible,
+html[data-theme="hud"] .interviewer-bag .secret-grid,
+html[data-theme="hud"] .interviewer-bag .secret-row,
+html[data-theme="hud"] .interviewer-bag .interviewer-actions,
+html[data-theme="hud"] .interviewer-bag .redacted-field,
+html[data-theme="hud"] .interviewer-bag .interviewer-open {
+  position: relative;
+  z-index: 14;
+  pointer-events: auto;
+}
+
+/* ==========================================================================
    DOSSIER READING FIX
    画作题名改为画框下方通栏；技能槽单列展开，确保描述不被 max-height 截断。
    ========================================================================== */
